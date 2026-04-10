@@ -1,0 +1,15 @@
+# Frontend Docker image — nginx serving static SPA + proxying /api/v1/ to FastAPI backend
+FROM nginx:alpine
+
+# Install curl for health checks
+RUN apk add --no-cache curl
+
+# Remove default nginx static content
+RUN rm -rf /usr/share/nginx/html/*
+
+# Copy static frontend files (index.html, app.js, images/)
+COPY frontend/ /usr/share/nginx/html/
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]

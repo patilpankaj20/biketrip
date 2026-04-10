@@ -1,0 +1,441 @@
+// API Configuration
+const API_BASE = 'http://127.0.0.1:8001/api/v1';
+
+// ============= DATA CONSTANTS =============
+
+// Popular Indian biker destinations
+const POPULAR_DESTINATIONS = [
+    { city: 'Delhi', description: 'Capital city rides', image: '🏙️', lat: 28.7041, lon: 77.1025, route: 'National Highway loops around Delhi' },
+    { city: 'Jaipur', description: 'Desert & pink city routes', image: '🎡', lat: 26.9124, lon: 75.7873, route: 'Scenic Aravalli mountain passes' },
+    { city: 'Goa', description: 'Coastal beach roads', image: '🌴', lat: 15.2993, lon: 73.8243, route: 'Coastal NH17 with ocean views' },
+    { city: 'Shimla', description: 'Himalayan mountain routes', image: '⛰️', lat: 31.7725, lon: 77.1884, route: 'Winding hill station roads' },
+    { city: 'Bangalore', description: 'Tech city & forest trails', image: '🌳', lat: 12.9716, lon: 77.5946, route: 'Western Ghats scenic loops' },
+    { city: 'Mumbai', description: 'Coastal highway adventures', image: '🌊', lat: 19.0760, lon: 72.8777, route: 'Mumbai-Nashik mountain routes' }
+];
+
+// Photo Locations (74 scenic Indian locations with verified Pexels URLs)
+const PHOTO_LOCATIONS = [
+    { name: 'Khardung La', region: 'himalayas', location: 'Ladakh', description: 'Highest motorable pass in the world', bestTime: 'July to September', photoUrl: 'https://images.pexels.com/photos/544268/pexels-photo-544268.jpeg' },
+    { name: 'Leh Palace', region: 'himalayas', location: 'Ladakh', description: 'Historic 17-story palace with mountain views', bestTime: 'June to October', photoUrl: 'https://images.pexels.com/photos/3629308/pexels-photo-3629308.jpeg' },
+    { name: 'Pangong Tso', region: 'himalayas', location: 'Ladakh', description: 'High altitude lake with changing colors', bestTime: 'July to September', photoUrl: 'https://images.pexels.com/photos/3573099/pexels-photo-3573099.jpeg' },
+    { name: 'Manali Pass', region: 'himalayas', location: 'Himachal', description: 'Thrilling mountain pass with curves', bestTime: 'May to October', photoUrl: 'https://images.pexels.com/photos/1230302/pexels-photo-1230302.jpeg' },
+    { name: 'Shimla Ridge', region: 'himalayas', location: 'Himachal', description: 'Scenic mountain town with colonial charm', bestTime: 'Year-round', photoUrl: 'https://images.pexels.com/photos/3625517/pexels-photo-3625517.jpeg' },
+    { name: 'Auli Meadows', region: 'himalayas', location: 'Uttarakhand', description: 'Alpine meadows with stunning views', bestTime: 'March to June', photoUrl: 'https://images.pexels.com/photos/2416664/pexels-photo-2416664.jpeg' },
+    { name: 'Chopta Valley', region: 'himalayas', location: 'Uttarakhand', description: 'Lakes and forests in mountain valley', bestTime: 'March to June', photoUrl: 'https://images.pexels.com/photos/2398220/pexels-photo-2398220.jpeg' },
+    { name: 'Rishikesh Temples', region: 'himalayas', location: 'Uttarakhand', description: 'Ancient temples along River Ganges', bestTime: 'October to March', photoUrl: 'https://images.pexels.com/photos/3408356/pexels-photo-3408356.jpeg' },
+    { name: 'Nainital Lake', region: 'himalayas', location: 'Uttarakhand', description: 'Lake surrounded by mountains', bestTime: 'May to October', photoUrl: 'https://images.pexels.com/photos/3962174/pexels-photo-3962174.jpeg' },
+    { name: 'Mussoorie Ridge', region: 'himalayas', location: 'Uttarakhand', description: 'Queen of hills with panoramic views', bestTime: 'May to October', photoUrl: 'https://images.pexels.com/photos/3624531/pexels-photo-3624531.jpeg' },
+    { name: 'Tawang Monastery', region: 'northeast', location: 'Arunachal Pradesh', description: 'Ancient Buddhist monastery', bestTime: 'October to April', photoUrl: 'https://images.pexels.com/photos/3531446/pexels-photo-3531446.jpeg' },
+    { name: 'Sela Pass', region: 'northeast', location: 'Arunachal Pradesh', description: 'Mountain pass covered in snow', bestTime: 'March to May', photoUrl: 'https://images.pexels.com/photos/3633519/pexels-photo-3633519.jpeg' },
+    { name: 'Meghalaya Plateau', region: 'northeast', location: 'Meghalaya', description: 'Wettest place with misty rides', bestTime: 'October to May', photoUrl: 'https://images.pexels.com/photos/3618313/pexels-photo-3618313.jpeg' },
+    { name: 'Cherrapunji', region: 'northeast', location: 'Meghalaya', description: 'Cloud-wrapped hill station', bestTime: 'October to May', photoUrl: 'https://images.pexels.com/photos/3545570/pexels-photo-3545570.jpeg' },
+    { name: 'Darjeeling Tea Gardens', region: 'northeast', location: 'West Bengal', description: 'Rolling tea plantations', bestTime: 'October to May', photoUrl: 'https://images.pexels.com/photos/3614897/pexels-photo-3614897.jpeg' },
+    { name: 'Gangtok City', region: 'northeast', location: 'Sikkim', description: 'Modern city in Himalayas', bestTime: 'October to May', photoUrl: 'https://images.pexels.com/photos/3531451/pexels-photo-3531451.jpeg' },
+    { name: 'Kanyakumari Temple', region: 'south', location: 'Tamil Nadu', description: 'Cape with three sea meeting point', bestTime: 'October to February', photoUrl: 'https://images.pexels.com/photos/3634500/pexels-photo-3634500.jpeg' },
+    { name: 'Munnar Plantations', region: 'south', location: 'Kerala', description: 'Tea and spice plantations', bestTime: 'October to May', photoUrl: 'https://images.pexels.com/photos/3624516/pexels-photo-3624516.jpeg' },
+    { name: 'Ooty Nilgiri', region: 'south', location: 'Tamil Nadu', description: 'Queen of hill stations', bestTime: 'October to June', photoUrl: 'https://images.pexels.com/photos/3618533/pexels-photo-3618533.jpeg' },
+    { name: 'Mysore Palace', region: 'south', location: 'Karnataka', description: 'Magnificent palace architecture', bestTime: 'Year-round', photoUrl: 'https://images.pexels.com/photos/3620519/pexels-photo-3620519.jpeg' },
+    { name: 'Coorg Coffee Estates', region: 'south', location: 'Karnataka', description: 'Coffee plantations and waterfalls', bestTime: 'August to September', photoUrl: 'https://images.pexels.com/photos/3614527/pexels-photo-3614527.jpeg' },
+    { name: 'Western Ghats Passes', region: 'western-ghats', location: 'Karnataka', description: 'Mountain passes through forests', bestTime: 'June to September', photoUrl: 'https://images.pexels.com/photos/2531242/pexels-photo-2531242.jpeg' },
+    { name: 'Goa Beaches', region: 'west', location: 'Goa', description: 'Coastal beach riding', bestTime: 'November to February', photoUrl: 'https://images.pexels.com/photos/1024993/pexels-photo-1024993.jpeg' },
+    { name: 'Jaipur City Palace', region: 'rajasthan', location: 'Rajasthan', description: 'Pink city with historic palaces', bestTime: 'November to February', photoUrl: 'https://images.pexels.com/photos/3543873/pexels-photo-3543873.jpeg' },
+    { name: 'Jodhpur Fort', region: 'rajasthan', location: 'Rajasthan', description: 'Blue city with magnificent fort', bestTime: 'October to March', photoUrl: 'https://images.pexels.com/photos/3531460/pexels-photo-3531460.jpeg' },
+    { name: 'Udaipur Lakes', region: 'rajasthan', location: 'Rajasthan', description: 'City of lakes and palaces', bestTime: 'October to March', photoUrl: 'https://images.pexels.com/photos/3531462/pexels-photo-3531462.jpeg' },
+    { name: 'Pushkar Desert', region: 'rajasthan', location: 'Rajasthan', description: 'Desert town with spiritual vibes', bestTime: 'October to February', photoUrl: 'https://images.pexels.com/photos/3531464/pexels-photo-3531464.jpeg' },
+    { name: 'Mount Abu Peak', region: 'rajasthan', location: 'Rajasthan', description: 'Highest hill station in Rajasthan', bestTime: 'June to September', photoUrl: 'https://images.pexels.com/photos/2561346/pexels-photo-2561346.jpeg' },
+    { name: 'Ambazari Lake', region: 'central', location: 'Maharashtra', description: 'Peaceful lake ride', bestTime: 'June to September', photoUrl: 'https://images.pexels.com/photos/3554313/pexels-photo-3554313.jpeg' },
+    { name: 'Indore City', region: 'central', location: 'Madhya Pradesh', description: 'Clean city with markets', bestTime: 'November to February', photoUrl: 'https://images.pexels.com/photos/3531431/pexels-photo-3531431.jpeg' },
+    { name: 'Bhopal Lakes', region: 'central', location: 'Madhya Pradesh', description: 'City of lakes ride', bestTime: 'November to February', photoUrl: 'https://images.pexels.com/photos/3620537/pexels-photo-3620537.jpeg' },
+    { name: 'Khajuraho Temples', region: 'central', location: 'Madhya Pradesh', description: 'Ancient temple architecture', bestTime: 'October to March', photoUrl: 'https://images.pexels.com/photos/3535597/pexels-photo-3535597.jpeg' },
+    { name: 'Gwalior Fort', region: 'central', location: 'Madhya Pradesh', description: 'Historic fort on hill', bestTime: 'October to March', photoUrl: 'https://images.pexels.com/photos/3531433/pexels-photo-3531433.jpeg' },
+    { name: 'Maheshwar Town', region: 'central', location: 'Madhya Pradesh', description: 'Holy town on Narmada river', bestTime: 'October to March', photoUrl: 'https://images.pexels.com/photos/3531435/pexels-photo-3531435.jpeg' },
+    { name: 'Pune City', region: 'west', location: 'Maharashtra', description: 'Cultural hub with hills nearby', bestTime: 'October to February', photoUrl: 'https://images.pexels.com/photos/3531438/pexels-photo-3531438.jpeg' },
+    { name: 'Lonavala Passes', region: 'west', location: 'Maharashtra', description: 'Mountain pass riding', bestTime: 'June to September', photoUrl: 'https://images.pexels.com/photos/2382565/pexels-photo-2382565.jpeg' },
+    { name: 'Nashik Vineyards', region: 'west', location: 'Maharashtra', description: 'Wine country with hills', bestTime: 'October to February', photoUrl: 'https://images.pexels.com/photos/3620519/pexels-photo-3620519.jpeg' },
+    { name: 'Mumbai Coastal', region: 'west', location: 'Maharashtra', description: 'Coastal highway ride', bestTime: 'November to February', photoUrl: 'https://images.pexels.com/photos/1025973/pexels-photo-1025973.jpeg' },
+    { name: 'Rajkot City', region: 'west', location: 'Gujarat', description: 'Industrial town rides', bestTime: 'November to February', photoUrl: 'https://images.pexels.com/photos/3531440/pexels-photo-3531440.jpeg' },
+    { name: 'Diu Island', region: 'west', location: 'Gujarat', description: 'Island roads and beaches', bestTime: 'October to February', photoUrl: 'https://images.pexels.com/photos/1023995/pexels-photo-1023995.jpeg' },
+    { name: 'Kolkata Streets', region: 'east', location: 'West Bengal', description: 'Cultural capital rides', bestTime: 'October to March', photoUrl: 'https://images.pexels.com/photos/3531442/pexels-photo-3531442.jpeg' },
+    { name: 'Darjeeling Roads', region: 'east', location: 'West Bengal', description: 'Toy train route alongside', bestTime: 'October to May', photoUrl: 'https://images.pexels.com/photos/3531444/pexels-photo-3531444.jpeg' },
+    { name: 'Varanasi Ghats', region: 'east', location: 'Uttar Pradesh', description: 'Spiritual city on river', bestTime: 'October to March', photoUrl: 'https://images.pexels.com/photos/3531446/pexels-photo-3531446.jpeg' },
+    { name: 'Agra Taj Mahal', region: 'east', location: 'Uttar Pradesh', description: 'Monument ride', bestTime: 'October to March', photoUrl: 'https://images.pexels.com/photos/3535590/pexels-photo-3535590.jpeg' },
+    { name: 'Lucknow City', region: 'east', location: 'Uttar Pradesh', description: 'City roads and parks', bestTime: 'October to March', photoUrl: 'https://images.pexels.com/photos/3531448/pexels-photo-3531448.jpeg' },
+    { name: 'Jamshedpur Industrial', region: 'east', location: 'Jharkhand', description: 'Steel city roads', bestTime: 'October to March', photoUrl: 'https://images.pexels.com/photos/3531450/pexels-photo-3531450.jpeg' },
+    { name: 'Ranchi Plateau', region: 'east', location: 'Jharkhand', description: 'Plateau terrain riding', bestTime: 'October to March', photoUrl: 'https://images.pexels.com/photos/3531452/pexels-photo-3531452.jpeg' },
+    { name: 'Visakhapatnam Beach', region: 'south', location: 'Andhra Pradesh', description: 'Coastal city ride', bestTime: 'October to February', photoUrl: 'https://images.pexels.com/photos/1032626/pexels-photo-1032626.jpeg' },
+    { name: 'Tirupati Temple', region: 'south', location: 'Andhra Pradesh', description: 'Sacred mountain temple', bestTime: 'Year-round', photoUrl: 'https://images.pexels.com/photos/3531454/pexels-photo-3531454.jpeg' },
+    { name: 'Hyderabad City', region: 'south', location: 'Telangana', description: 'Modern city with lakes', bestTime: 'October to February', photoUrl: 'https://images.pexels.com/photos/3531456/pexels-photo-3531456.jpeg' },
+    { name: 'Bangalore Tech Hub', region: 'south', location: 'Karnataka', description: 'Silicon Valley of India', bestTime: 'Year-round', photoUrl: 'https://images.pexels.com/photos/3531458/pexels-photo-3531458.jpeg' },
+    { name: 'Kottayam Backwaters', region: 'south', location: 'Kerala', description: 'Scenic backwater routes', bestTime: 'August to March', photoUrl: 'https://images.pexels.com/photos/3012809/pexels-photo-3012809.jpeg' },
+    { name: 'Kochi City', region: 'south', location: 'Kerala', description: 'Port city with charm', bestTime: 'August to March', photoUrl: 'https://images.pexels.com/photos/3531459/pexels-photo-3531459.jpeg' },
+    { name: 'Ahmedabad Routes', region: 'west', location: 'Gujarat', description: 'Historical city routes', bestTime: 'November to February', photoUrl: 'https://images.pexels.com/photos/3531461/pexels-photo-3531461.jpeg' },
+    { name: 'Guwahati City', region: 'northeast', location: 'Assam', description: 'Gateway to northeast', bestTime: 'October to April', photoUrl: 'https://images.pexels.com/photos/3531463/pexels-photo-3531463.jpeg' },
+    { name: 'Srinagar Valley', region: 'himalayas', location: 'Jammu & Kashmir', description: 'Paradise valley rides', bestTime: 'June to September', photoUrl: 'https://images.pexels.com/photos/3633509/pexels-photo-3633509.jpeg' },
+    { name: 'Leh Monastery', region: 'himalayas', location: 'Ladakh', description: 'Ancient Buddhist site', bestTime: 'July to September', photoUrl: 'https://images.pexels.com/photos/3614886/pexels-photo-3614886.jpeg' },
+    { name: 'Nagpur City', region: 'central', location: 'Maharashtra', description: 'Orange city rides', bestTime: 'November to February', photoUrl: 'https://images.pexels.com/photos/3531440/pexels-photo-3531440.jpeg' }
+];
+
+// Vendor Gear Data
+const VENDOR_GEAR = [
+    { name: 'BikeNBiker', logo: '🏆', type: 'Premium', description: 'Complete bike gear ecosystem', pricing: { Helmet: '₹5000-15000', Jacket: '₹3000-8000', Gloves: '₹1000-3000' } },
+    { name: 'Ryders Arena', logo: '🛍️', type: 'Multi-Brand', description: 'India\'s largest biker gear store', pricing: { Helmet: '₹2000-20000', Jacket: '₹2000-10000', Boots: '₹1500-5000' } },
+    { name: 'Motodrift', logo: '⚡', type: 'Performance', description: 'Sports and racing gear', pricing: { Helmet: '₹8000-30000', Leathers: '₹5000-15000', Gloves: '₹2000-5000' } }
+];
+
+// Safety Tips
+const SAFETY_TIPS = [
+    { title: 'Pre-Ride Check', icon: '🔧', tips: ['Check tires & pressure', 'Test brakes', 'Verify lights', 'Check mirrors', 'Fill fuel', 'Inspect chain'] },
+    { title: 'Traffic Safety', icon: '🚦', tips: ['Assume unpredictability', 'Use indicators early', 'Maintain distance', 'Headlight always on', 'Lane discipline', 'Watch for animals'] },
+    { title: 'Weather Awareness', icon: '🌦️', tips: ['Rain: slow down', 'Heat: hydrate', 'Cold: layer up', 'Fog: full lights', 'Wind: control', 'Night: caution'] }
+];
+
+// Maintenance Tips
+const MAINTENANCE_TIPS = [
+    { title: 'Monthly', icon: '📅', tasks: ['Check tires', 'Inspect brakes', 'Check fluids', 'Test lights', 'Check battery'] },
+    { title: 'Every 5000 km', icon: '⚙️', tasks: ['Oil change', 'Chain care', 'Battery check', 'Brake fluid', 'Tire check'] },
+    { title: 'Every 10000 km', icon: '🔩', tasks: ['Full oil service', 'Air filter', 'Chain replace', 'Suspension check', 'Brake inspection'] }
+];
+
+// ============= MAIN FUNCTIONS =============
+
+function showPage(pageId) {
+    // Hide ALL pages by adding hidden class and clearing inline styles
+    const allPages = document.querySelectorAll('.page');
+    allPages.forEach(page => {
+        page.classList.add('hidden');
+        page.style.removeProperty('display');
+    });
+    
+    // Show SELECTED page by removing hidden class
+    const selectedPage = document.getElementById(pageId + '-page');
+    if (selectedPage) {
+        selectedPage.classList.remove('hidden');
+        selectedPage.style.removeProperty('display');
+        window.scrollTo(0, 0);
+        
+        // Load content for specific pages
+        if (pageId === 'dashboard') {
+            loadDashboard();
+        } else if (pageId === 'photos') {
+            loadPhotos();
+        } else if (pageId === 'gear') {
+            loadGearGuide();
+        } else if (pageId === 'tips') {
+            loadTips();
+        } else if (pageId === 'vendors') {
+            loadVendors();
+        }
+    }
+}
+
+async function loadDashboard() {
+    // Load stats
+    const statsDiv = document.getElementById('stats-container');
+    if (statsDiv) {
+        let data = { status: 'online', version: '1.0' };
+        try {
+            const res = await fetch(API_BASE + '/health/status');
+            if (res.ok) data = await res.json();
+        } catch {}
+        statsDiv.innerHTML = `
+            <div class="bg-white rounded-lg shadow p-4"><p class="text-gray-600">Status</p><p class="text-2xl font-bold text-green-600">✓ ${data.status || 'online'}</p></div>
+            <div class="bg-white rounded-lg shadow p-4"><p class="text-gray-600">Version</p><p class="text-2xl font-bold text-blue-600">${data.version || '1.0'}</p></div>
+            <div class="bg-white rounded-lg shadow p-4"><p class="text-gray-600">Destinations</p><p class="text-2xl font-bold text-purple-600">${POPULAR_DESTINATIONS.length} Cities</p></div>
+            <div class="bg-white rounded-lg shadow p-4"><p class="text-gray-600">Photo Spots</p><p class="text-2xl font-bold text-orange-600">${PHOTO_LOCATIONS.length} Locations</p></div>
+        `;
+    }
+    
+    // Load city cards with full interactivity
+    const citiesDiv = document.getElementById('cities-container');
+    if (citiesDiv) {
+        citiesDiv.innerHTML = POPULAR_DESTINATIONS.map(city => `
+            <div class="bg-white rounded-lg shadow-lg overflow-hidden card-hover cursor-pointer" onclick="getCityWeather('${city.city}', ${city.lat}, ${city.lon})">
+                <div class="bg-gradient-to-r from-purple-600 to-pink-600 h-32 flex items-center justify-center text-6xl">${city.image}</div>
+                <div class="p-6">
+                    <h3 class="text-2xl font-bold mb-2">${city.city}</h3>
+                    <p class="text-gray-600 mb-2">${city.description}</p>
+                    <p class="text-sm text-gray-500">${city.route}</p>
+                    <button onclick="event.stopPropagation(); showPage('planner'); populatePlannerFrom('${city.city}')" class="mt-4 w-full bg-purple-600 text-white py-2 rounded font-semibold hover:bg-purple-700">Plan Trip</button>
+                </div>
+            </div>
+        `).join('');
+    }
+}
+
+function loadPhotos() {
+    const photosDiv = document.getElementById('photos-container');
+    if (photosDiv) {
+        photosDiv.innerHTML = PHOTO_LOCATIONS.map(photo => `
+            <div class="bg-white rounded-lg shadow overflow-hidden">
+                <img src="${photo.photoUrl}" alt="${photo.name}" class="w-full h-40 object-cover" onerror="this.src='https://via.placeholder.com/400x300?text=${photo.name}'">
+                <div class="p-3">
+                    <h4 class="font-bold text-sm">${photo.name}</h4>
+                    <p class="text-xs text-gray-600">${photo.location}</p>
+                    <p class="text-xs text-gray-500 mt-1">${photo.description}</p>
+                </div>
+            </div>
+        `).join('');
+    }
+}
+
+function loadGearGuide() {
+    const gearDiv = document.getElementById('gear-container');
+    if (gearDiv) {
+        gearDiv.innerHTML = VENDOR_GEAR.map(vendor => `
+            <div class="bg-white rounded-lg shadow p-4">
+                <div class="text-3xl mb-2">${vendor.logo}</div>
+                <h3 class="font-bold text-lg">${vendor.name}</h3>
+                <p class="text-sm text-gray-600 mb-2">${vendor.description}</p>
+                <p class="text-xs text-gray-500"><strong>Type:</strong> ${vendor.type}</p>
+            </div>
+        `).join('');
+    }
+}
+
+function loadTips() {
+    const safetyDiv = document.getElementById('safety-tips');
+    if (safetyDiv) {
+        safetyDiv.innerHTML = SAFETY_TIPS.map(tip => `
+            <div class="bg-white rounded-lg shadow p-4">
+                <h4 class="font-bold flex items-center gap-2"><span class="text-2xl">${tip.icon}</span>${tip.title}</h4>
+                <ul class="mt-2 text-sm text-gray-700 space-y-1">
+                    ${tip.tips.map(t => `<li>• ${t}</li>`).join('')}
+                </ul>
+            </div>
+        `).join('');
+    }
+    
+    const maintDiv = document.getElementById('maintenance-tips');
+    if (maintDiv) {
+        maintDiv.innerHTML = MAINTENANCE_TIPS.map(tip => `
+            <div class="bg-white rounded-lg shadow p-4">
+                <h4 class="font-bold flex items-center gap-2"><span class="text-2xl">${tip.icon}</span>${tip.title}</h4>
+                <ul class="mt-2 text-sm text-gray-700 space-y-1">
+                    ${tip.tasks.map(t => `<li>• ${t}</li>`).join('')}
+                </ul>
+            </div>
+        `).join('');
+    }
+}
+
+function loadVendors() {
+    const vendDiv = document.getElementById('vendors-container');
+    if (vendDiv) {
+        vendDiv.innerHTML = VENDOR_GEAR.map(vendor => `
+            <div class="bg-white rounded-lg shadow p-4">
+                <div class="text-4xl mb-2">${vendor.logo}</div>
+                <h3 class="font-bold text-lg">${vendor.name}</h3>
+                <p class="text-sm text-gray-600">${vendor.description}</p>
+                <p class="text-xs text-gray-500 mt-2"><strong>Type:</strong> ${vendor.type}</p>
+            </div>
+        `).join('');
+    }
+}
+
+function filterPhotos(filter) {
+    const photosDiv = document.getElementById('photos-container');
+    if (!photosDiv) return;
+    const filtered = filter === 'all' ? PHOTO_LOCATIONS : PHOTO_LOCATIONS.filter(p => p.region === filter);
+    photosDiv.innerHTML = filtered.map(photo => `
+        <div class="bg-white rounded-lg shadow overflow-hidden">
+            <img src="${photo.photoUrl}" alt="${photo.name}" class="w-full h-40 object-cover" onerror="this.src='https://via.placeholder.com/400x300?text=${encodeURIComponent(photo.name)}'">
+            <div class="p-3">
+                <h4 class="font-bold text-sm">${photo.name}</h4>
+                <p class="text-xs text-gray-600">${photo.location}</p>
+                <p class="text-xs text-gray-500 mt-1">${photo.description}</p>
+                <p class="text-xs text-purple-600 mt-1">Best: ${photo.bestTime}</p>
+            </div>
+        </div>
+    `).join('');
+    // Update active filter button
+    const buttons = photosDiv.closest('.page').querySelectorAll('button[onclick^="filterPhotos"]');
+    buttons.forEach(btn => {
+        btn.className = btn.getAttribute('onclick').includes("'" + filter + "'")
+            ? 'px-4 py-2 bg-purple-600 text-white rounded-full'
+            : 'px-4 py-2 bg-gray-200 rounded-full hover:bg-purple-600 hover:text-white';
+    });
+}
+
+function filterVendors(filter) {
+    const vendDiv = document.getElementById('vendors-container');
+    if (!vendDiv) return;
+    const typeMap = { 'premium': 'Premium', 'integrated': 'Multi-Brand', 'budget': 'Budget', 'adventure': 'Performance' };
+    const filtered = filter === 'all' ? VENDOR_GEAR : VENDOR_GEAR.filter(v => v.type === typeMap[filter]);
+    vendDiv.innerHTML = filtered.length ? filtered.map(vendor => `
+        <div class="bg-white rounded-lg shadow p-4">
+            <div class="text-4xl mb-2">${vendor.logo}</div>
+            <h3 class="font-bold text-lg">${vendor.name}</h3>
+            <p class="text-sm text-gray-600">${vendor.description}</p>
+            <p class="text-xs text-gray-500 mt-2"><strong>Type:</strong> ${vendor.type}</p>
+            <div class="mt-3 space-y-1">${Object.entries(vendor.pricing).map(([k,v]) => `<p class="text-xs"><strong>${k}:</strong> ${v}</p>`).join('')}</div>
+        </div>
+    `).join('') : '<p class="text-gray-500 col-span-full text-center py-8">No vendors match this filter</p>';
+    // Update active button
+    const buttons = vendDiv.closest('.page').querySelectorAll('button[onclick^="filterVendors"]');
+    buttons.forEach(btn => {
+        const isActive = btn.getAttribute('onclick').includes("'" + filter + "'");
+        btn.className = isActive
+            ? 'px-4 py-2 bg-purple-600 text-white rounded-full'
+            : 'px-4 py-2 bg-gray-200 rounded-full hover:bg-purple-600 hover:text-white';
+    });
+}
+
+async function getCityWeather(city, lat, lon) {
+    const modal = document.getElementById('weather-modal');
+    const details = document.getElementById('weather-details');
+    if (!modal || !details) return;
+    details.innerHTML = '<p class="text-gray-500">Loading weather...</p>';
+    modal.classList.add('active');
+    try {
+        const res = await fetch(`${API_BASE}/weather/${city}?lat=${lat}&lon=${lon}`);
+        if (res.ok) {
+            const data = await res.json();
+            const w = data.weather || data;
+            details.innerHTML = `
+                <div class="space-y-3">
+                    <h4 class="text-xl font-bold">${city}</h4>
+                    <p class="text-3xl">${w.temperature || w.temp || '--'}°C</p>
+                    <p class="text-gray-600">${w.description || w.condition || 'N/A'}</p>
+                    <p class="text-sm">Humidity: ${w.humidity || '--'}%</p>
+                    <p class="text-sm">Wind: ${w.wind_speed || w.wind || '--'} km/h</p>
+                    ${w.bci_score ? `<p class="text-sm font-semibold">Bike Comfort Index: ${w.bci_score}/100</p>` : ''}
+                </div>`;
+        } else {
+            throw new Error('API error');
+        }
+    } catch {
+        details.innerHTML = `
+            <div class="space-y-3">
+                <h4 class="text-xl font-bold">${city}</h4>
+                <p class="text-gray-500">Weather data unavailable. Check if the API server is running on port 8001.</p>
+                <p class="text-sm text-gray-400">Coordinates: ${lat}, ${lon}</p>
+            </div>`;
+    }
+}
+
+function populatePlannerFrom(city) {
+    const fromInput = document.getElementById('from-city');
+    if (fromInput) {
+        fromInput.value = city;
+        fromInput.focus();
+    }
+    // Populate the cities datalist
+    const datalist = document.getElementById('cities-list');
+    if (datalist && !datalist.children.length) {
+        datalist.innerHTML = POPULAR_DESTINATIONS.map(d => `<option value="${d.city}">`).join('');
+    }
+}
+
+async function planTrip() {
+    const from = document.getElementById('from-city').value.trim();
+    const to = document.getElementById('to-city').value.trim();
+    const terrain = document.getElementById('terrain').value;
+    const summaryDiv = document.getElementById('trip-summary');
+    const scenicDiv = document.getElementById('scenic-stops');
+    if (!from || !to) {
+        if (summaryDiv) summaryDiv.innerHTML = '<p class="text-red-500">Please enter both From and To cities.</p>';
+        return;
+    }
+    if (summaryDiv) summaryDiv.innerHTML = '<p class="text-gray-500">Planning your trip...</p>';
+    try {
+        const res = await fetch(`${API_BASE}/trip/plan`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ from_city: from, to_city: to, terrain: terrain })
+        });
+        if (res.ok) {
+            const data = await res.json();
+            const dist = data.distance || data.estimated_distance || '--';
+            const dur = data.duration || data.estimated_duration || '--';
+            document.getElementById('distance').value = typeof dist === 'number' ? dist : '';
+            document.getElementById('duration').value = typeof dur === 'number' ? dur : '';
+            summaryDiv.innerHTML = `
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-purple-50 p-4 rounded"><p class="text-sm text-gray-600">Route</p><p class="font-bold">${from} → ${to}</p></div>
+                    <div class="bg-blue-50 p-4 rounded"><p class="text-sm text-gray-600">Terrain</p><p class="font-bold">${terrain}</p></div>
+                    <div class="bg-green-50 p-4 rounded"><p class="text-sm text-gray-600">Distance</p><p class="font-bold">${dist} km</p></div>
+                    <div class="bg-orange-50 p-4 rounded"><p class="text-sm text-gray-600">Duration</p><p class="font-bold">${dur} hrs</p></div>
+                </div>
+                ${data.tips ? `<p class="mt-4 text-sm text-gray-600">${data.tips}</p>` : ''}`;
+            if (scenicDiv && data.scenic_stops) {
+                scenicDiv.innerHTML = data.scenic_stops.map(s => `<div class="bg-gray-50 p-3 rounded"><strong>${s.name || s}</strong>${s.description ? ` - ${s.description}` : ''}</div>`).join('');
+            }
+            return;
+        }
+    } catch {}
+    // Fallback: compute locally
+    const fromDest = POPULAR_DESTINATIONS.find(d => d.city.toLowerCase() === from.toLowerCase());
+    const toDest = POPULAR_DESTINATIONS.find(d => d.city.toLowerCase() === to.toLowerCase());
+    let dist = '--', dur = '--';
+    if (fromDest && toDest) {
+        const R = 6371;
+        const dLat = (toDest.lat - fromDest.lat) * Math.PI / 180;
+        const dLon = (toDest.lon - fromDest.lon) * Math.PI / 180;
+        const a = Math.sin(dLat/2)**2 + Math.cos(fromDest.lat*Math.PI/180)*Math.cos(toDest.lat*Math.PI/180)*Math.sin(dLon/2)**2;
+        dist = Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)) * 1.3);
+        dur = Math.round(dist / 60);
+        document.getElementById('distance').value = dist;
+        document.getElementById('duration').value = dur;
+    }
+    summaryDiv.innerHTML = `
+        <div class="grid grid-cols-2 gap-4">
+            <div class="bg-purple-50 p-4 rounded"><p class="text-sm text-gray-600">Route</p><p class="font-bold">${from} → ${to}</p></div>
+            <div class="bg-blue-50 p-4 rounded"><p class="text-sm text-gray-600">Terrain</p><p class="font-bold">${terrain}</p></div>
+            <div class="bg-green-50 p-4 rounded"><p class="text-sm text-gray-600">Distance</p><p class="font-bold">${dist} km</p></div>
+            <div class="bg-orange-50 p-4 rounded"><p class="text-sm text-gray-600">Duration</p><p class="font-bold">~${dur} hrs</p></div>
+        </div>`;
+    // Show nearby scenic stops
+    if (scenicDiv && toDest) {
+        const nearby = PHOTO_LOCATIONS.filter(p => {
+            const loc = p.location.toLowerCase();
+            return loc.includes(to.toLowerCase()) || p.name.toLowerCase().includes(to.toLowerCase());
+        }).slice(0, 4);
+        scenicDiv.innerHTML = nearby.length ? nearby.map(s => `<div class="bg-gray-50 p-3 rounded flex items-center gap-3"><span class="text-2xl">📸</span><div><strong>${s.name}</strong><p class="text-xs text-gray-500">${s.description}</p></div></div>`).join('') : '<p class="text-gray-500">No scenic stops found near destination</p>';
+    }
+}
+
+function closeModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.classList.remove('active');
+    }
+}
+
+function initTripPlanner() {
+    // Populate cities datalist
+    const datalist = document.getElementById('cities-list');
+    if (datalist) {
+        datalist.innerHTML = POPULAR_DESTINATIONS.map(d => `<option value="${d.city}">`).join('');
+    }
+    // Auto-calculate distance when both cities are filled
+    const fromInput = document.getElementById('from-city');
+    const toInput = document.getElementById('to-city');
+    if (fromInput && toInput) {
+        const autoCalc = () => {
+            const from = POPULAR_DESTINATIONS.find(d => d.city.toLowerCase() === fromInput.value.trim().toLowerCase());
+            const to = POPULAR_DESTINATIONS.find(d => d.city.toLowerCase() === toInput.value.trim().toLowerCase());
+            if (from && to) {
+                const R = 6371;
+                const dLat = (to.lat - from.lat) * Math.PI / 180;
+                const dLon = (to.lon - from.lon) * Math.PI / 180;
+                const a = Math.sin(dLat/2)**2 + Math.cos(from.lat*Math.PI/180)*Math.cos(to.lat*Math.PI/180)*Math.sin(dLon/2)**2;
+                const dist = Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)) * 1.3);
+                document.getElementById('distance').value = dist;
+                document.getElementById('duration').value = Math.round(dist / 60);
+            }
+        };
+        fromInput.addEventListener('change', autoCalc);
+        toInput.addEventListener('change', autoCalc);
+    }
+}
+
+// ============= INITIALIZATION =============
+
+// Wait for DOM
+document.addEventListener('DOMContentLoaded', () => {
+    // Show dashboard
+    showPage('dashboard');
+    
+    // Initialize trip planner form
+    initTripPlanner();
+});

@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biker Trip Assistant - Plan Your Ride</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0f0f0f; color: #fff; }
+        .gradient-header { background: rgba(0,0,0,0.95); backdrop-filter: blur(10px); }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+        .modal-overlay { display: none; }
+        .modal-overlay.active { display: flex; }
+        .weather-widget { background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); }
+        .bci-excellent { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+        .bci-good { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); }
+        .bci-caution { background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); }
+        .gear-essential { border-left: 4px solid #ef4444; }
+        .gear-recommended { border-left: 4px solid #fbbf24; }
+        .pulse-dot { width: 12px; height: 12px; border-radius: 50%; background: #10b981; animation: pulse 2s infinite; }
+        .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .page { display: none; }
+        .page.active { display: block; }
+        .nav-btn.active-tab { border-bottom: 2px solid #ef4444; font-weight: bold; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+        /* Hero Section */
+        .hero-section {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .hero-bg {
+            position: absolute;
+            inset: 0;
+            background: url('https://images.pexels.com/photos/2519374/pexels-photo-2519374.jpeg?auto=compress&cs=tinysrgb&w=1920') center/cover no-repeat;
+            filter: brightness(0.3);
+            transform: scale(1.05);
+            transition: transform 8s ease;
+        }
+        .hero-section:hover .hero-bg { transform: scale(1.1); }
+        .hero-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.8) 100%);
+        }
+        .hero-content { position: relative; z-index: 10; text-align: center; max-width: 900px; padding: 2rem; }
+        .hero-title {
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            line-height: 1;
+            text-transform: uppercase;
+        }
+        .hero-title .accent { color: #ef4444; }
+        .hero-subtitle { font-size: 1.25rem; opacity: 0.8; margin-top: 1.5rem; font-weight: 300; letter-spacing: 0.05em; }
+
+        /* Quick Action Cards */
+        .action-card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 2rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .action-card:hover {
+            background: rgba(239,68,68,0.15);
+            border-color: #ef4444;
+            transform: translateY(-8px);
+        }
+        .action-card .icon { font-size: 2.5rem; margin-bottom: 1rem; }
+
+        /* Stats Bar */
+        .stat-card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+        .stat-number { font-size: 2.5rem; font-weight: 800; color: #ef4444; }
+
+        /* Section Styling */
+        .section-dark { background: #0f0f0f; }
+        .section-darker { background: #0a0a0a; }
+        .section-title {
+            font-size: 2rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+        .section-title .accent { color: #ef4444; }
+
+        /* Route/Photo Cards dark theme */
+        .dark-card {
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        .dark-card:hover { border-color: #ef4444; transform: translateY(-4px); }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f0f0f; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #ef4444; }
+
+        /* Inner pages light background override */
+        #planner-page, #gear-page, #tips-page, #photos-page, #youtubers-page, #events-page { background: #f9fafb; color: #111; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    
+    <!-- Navigation -->
+    <nav class="gradient-header text-white shadow-lg sticky top-0 z-50 border-b border-gray-800">
+        <div class="max-w-7xl mx-auto px-4 py-3">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center gap-3 cursor-pointer" onclick="showPage('dashboard')">
+                    <i class="fas fa-motorcycle text-red-500 text-2xl"></i>
+                    <h1 class="text-xl font-black tracking-tight uppercase">Biker<span class="text-red-500">Trip</span></h1>
+                </div>
+                <div class="flex gap-5 text-sm font-medium" id="nav-buttons">
+                    <button onclick="showPage('dashboard')" class="nav-btn hover:text-red-400 pb-1 transition-colors">Home</button>
+                    <button onclick="showPage('planner')" class="nav-btn hover:text-red-400 pb-1 transition-colors">Trip Planner</button>
+                    <button onclick="showPage('gear')" class="nav-btn hover:text-red-400 pb-1 transition-colors">Gear Guide</button>
+                    <button onclick="showPage('tips')" class="nav-btn hover:text-red-400 pb-1 transition-colors">Tips</button>
+                    <button onclick="showPage('photos')" class="nav-btn hover:text-red-400 pb-1 transition-colors">Photo Spots</button>
+                    <button onclick="showPage('events')" class="nav-btn hover:text-red-400 pb-1 transition-colors">Events</button>
+                    <button onclick="showPage('youtubers')" class="nav-btn hover:text-red-400 pb-1 transition-colors">YouTubers</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Dashboard Page -->
+    <div id="dashboard-page" class="page active">
+
+        <!-- Fullscreen Hero -->
+        <section class="hero-section">
+            <div class="hero-bg"></div>
+            <div class="hero-overlay"></div>
+            <div class="hero-content">
+                <h2 class="hero-title">RIDE MORE.<br><span class="accent">PLAN BETTER.</span></h2>
+                <p class="hero-subtitle">Your complete companion for bike trips across India &mdash; routes, weather, gear, and community.</p>
+                <div class="flex flex-wrap gap-4 justify-center mt-10">
+                    <button onclick="showPage('planner')" class="px-8 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-full text-lg transition-all hover:scale-105">
+                        <i class="fas fa-route mr-2"></i>Plan a Trip
+                    </button>
+                    <button onclick="document.getElementById('explore-section').scrollIntoView({behavior:'smooth'})" class="px-8 py-3 bg-transparent border-2 border-white hover:border-red-500 hover:text-red-400 text-white font-bold rounded-full text-lg transition-all">
+                        <i class="fas fa-compass mr-2"></i>Explore Routes
+                    </button>
+                </div>
+            </div>
+            <!-- Scroll indicator -->
+            <div class="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 animate-bounce">
+                <i class="fas fa-chevron-down text-white text-2xl opacity-50"></i>
+            </div>
+        </section>
+
+        <!-- Stats Bar -->
+        <section class="section-darker py-12">
+            <div class="max-w-7xl mx-auto px-4">
+                <div id="stats-container" class="grid grid-cols-2 md:grid-cols-4 gap-6"></div>
+            </div>
+        </section>
+
+        <!-- Quick Actions Grid -->
+        <section class="section-dark py-16">
+            <div class="max-w-7xl mx-auto px-4">
+                <h3 class="section-title text-center mb-12">Everything You <span class="accent">Need</span></h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
+                    <div class="action-card" onclick="showPage('planner')">
+                        <div class="icon">&#128506;</div>
+                        <p class="font-bold text-sm">Trip Planner</p>
+                        <p class="text-xs text-gray-400 mt-1">Real road distances</p>
+                    </div>
+                    <div class="action-card" onclick="showPage('photos')">
+                        <div class="icon">&#128247;</div>
+                        <p class="font-bold text-sm">Photo Spots</p>
+                        <p class="text-xs text-gray-400 mt-1">73 scenic locations</p>
+                    </div>
+                    <div class="action-card" onclick="showPage('gear')">
+                        <div class="icon">&#129521;</div>
+                        <p class="font-bold text-sm">Gear Guide</p>
+                        <p class="text-xs text-gray-400 mt-1">What to carry</p>
+                    </div>
+                    <div class="action-card" onclick="showPage('tips')">
+                        <div class="icon">&#128161;</div>
+                        <p class="font-bold text-sm">Safety Tips</p>
+                        <p class="text-xs text-gray-400 mt-1">Ride safe</p>
+                    </div>
+                    <div class="action-card" onclick="showPage('vendors')">
+                        <div class="icon">&#128722;</div>
+                        <p class="font-bold text-sm">Vendors</p>
+                        <p class="text-xs text-gray-400 mt-1">Gear shops</p>
+                    </div>
+                    <div class="action-card" onclick="showPage('youtubers')">
+                        <div class="icon"><i class="fab fa-youtube text-red-500"></i></div>
+                        <p class="font-bold text-sm">YouTubers</p>
+                        <p class="text-xs text-gray-400 mt-1">24 channels</p>
+                    </div>
+                    <div class="action-card" onclick="document.getElementById('explore-section').scrollIntoView({behavior:'smooth'})">
+                        <div class="icon">&#127757;</div>
+                        <p class="font-bold text-sm">Explore</p>
+                        <p class="text-xs text-gray-400 mt-1">Destinations</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Popular Destinations -->
+        <section class="section-darker py-16" id="explore-section">
+            <div class="max-w-7xl mx-auto px-4">
+                <h3 class="section-title mb-2">Popular <span class="accent">Destinations</span></h3>
+                <p class="text-gray-400 mb-8">Tap any city to check weather and start planning.</p>
+                <div id="cities-container" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="text-center text-gray-500 py-8 col-span-full">Loading popular destinations...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Curated Routes Section -->
+        <section class="section-dark py-16">
+            <div class="max-w-7xl mx-auto px-4">
+                <h3 class="section-title mb-2">Curated Bike <span class="accent">Routes</span></h3>
+                <p class="text-gray-400 mb-6">Hand-picked routes from real biker blogs &mdash; with distances, durations, difficulty, and highlights.</p>
+                <div id="route-filters" class="flex flex-wrap gap-2 mb-6">
+                    <button class="filter-btn px-4 py-2 rounded-full bg-red-600 text-white" onclick="filterRoutes('all')">All</button>
+                    <button class="filter-btn px-4 py-2 rounded-full bg-gray-800 text-gray-300 hover:bg-red-600 hover:text-white" onclick="filterRoutes('south')">South India</button>
+                    <button class="filter-btn px-4 py-2 rounded-full bg-gray-800 text-gray-300 hover:bg-red-600 hover:text-white" onclick="filterRoutes('west')">West India</button>
+                    <button class="filter-btn px-4 py-2 rounded-full bg-gray-800 text-gray-300 hover:bg-red-600 hover:text-white" onclick="filterRoutes('himalayas')">Himalayas</button>
+                    <button class="filter-btn px-4 py-2 rounded-full bg-gray-800 text-gray-300 hover:bg-red-600 hover:text-white" onclick="filterRoutes('northeast')">Northeast</button>
+                    <button class="filter-btn px-4 py-2 rounded-full bg-gray-800 text-gray-300 hover:bg-red-600 hover:text-white" onclick="filterRoutes('rajasthan')">Rajasthan</button>
+                </div>
+                <div id="routes-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="text-center text-gray-500 py-8 col-span-full">Loading curated routes...</div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Trip Planner Page -->
+    <div id="planner-page" class="page">
+        <div class="max-w-7xl mx-auto px-4 py-8">
+            <h2 class="text-3xl font-bold mb-8">Plan Your Bike Trip</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-1">
+                    <div class="bg-white rounded-lg shadow-lg p-6">
+                        <h3 class="text-xl font-bold mb-6">Trip Details</h3>
+                        <form id="trip-form" class="space-y-4" onsubmit="event.preventDefault(); planTrip();">
+                            <div>
+                                <label class="block text-sm font-semibold mb-2">From City</label>
+                                <input type="text" id="from-city" list="cities-list" placeholder="e.g., Delhi" class="w-full border rounded px-3 py-2" autocomplete="off">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold mb-2">To City</label>
+                                <input type="text" id="to-city" list="cities-list" placeholder="e.g., Jaipur" class="w-full border rounded px-3 py-2" autocomplete="off">
+                            </div>
+                            <datalist id="cities-list"></datalist>
+                            <div>
+                                <label class="block text-sm font-semibold mb-2">Distance (km) <span class="text-xs text-gray-500">(auto-calculated)</span></label>
+                                <input type="number" id="distance" placeholder="--" class="w-full border rounded px-3 py-2" readonly style="background-color: #f3f4f6;">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold mb-2">Duration <span class="text-xs text-gray-500">(auto-calculated)</span></label>
+                                <input type="text" id="duration" placeholder="--" class="w-full border rounded px-3 py-2" readonly style="background-color: #f3f4f6;">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold mb-2">Terrain Type</label>
+                                <select id="terrain" class="w-full border rounded px-3 py-2">
+                                    <option>Highway</option>
+                                    <option>Mountain</option>
+                                    <option>City Streets</option>
+                                    <option>Scenic Route</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="w-full bg-purple-600 text-white py-2 rounded font-semibold hover:bg-purple-700">Plan Trip</button>
+                        </form>
+                    </div>
+                </div>
+                <div id="trip-results" class="lg:col-span-2">
+                    <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                        <h3 class="text-xl font-bold mb-4">Trip Summary</h3>
+                        <div id="trip-summary" class="text-gray-600">Enter trip details and click "Plan Trip" to get started.</div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow-lg p-6">
+                        <h3 class="text-xl font-bold mb-4">Scenic Stops & Photo Locations</h3>
+                        <div id="scenic-stops" class="space-y-3">
+                            <p class="text-gray-400 text-sm">Scenic stops will appear here after planning a trip.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gear Guide Page -->
+    <div id="gear-page" class="page">
+        <div class="max-w-7xl mx-auto px-4 py-8">
+            <h2 class="text-3xl font-bold mb-2">&#129506; Motorcycle Gear Guide</h2>
+            <p class="text-gray-600 mb-8">Community-curated gear recommendations from r/indianbikes &amp; r/motorcyclegear. Safety first, always.</p>
+            <!-- Pro Tip -->
+            <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-8 rounded-r-lg">
+                <p class="text-sm text-yellow-800"><strong>&#128161; Pro Tip:</strong> "You don't need gear until you need it — until you crash and your body grinds on the hard road." Always prioritize safety over style or cost. Never buy used helmets.</p>
+            </div>
+            <!-- Category Filters -->
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+                <h3 class="text-lg font-bold mb-4"><i class="fas fa-filter text-red-500"></i> Browse by Category</h3>
+                <div id="gear-filters" class="flex flex-wrap gap-2">
+                    <button onclick="filterGear('all')" class="filter-btn px-4 py-2 bg-red-600 text-white rounded-full">All Gear</button>
+                    <button onclick="filterGear('helmets')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-blue-500 hover:text-white">&#129521; Helmets</button>
+                    <button onclick="filterGear('jackets')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-green-500 hover:text-white">&#129509; Jackets</button>
+                    <button onclick="filterGear('pants')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-purple-500 hover:text-white">&#128086; Pants</button>
+                    <button onclick="filterGear('gloves')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-orange-500 hover:text-white">&#129511; Gloves</button>
+                    <button onclick="filterGear('boots')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-teal-500 hover:text-white">&#129406; Boots</button>
+                    <button onclick="filterGear('extras')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-pink-500 hover:text-white">&#128736;&#65039; Extras</button>
+                </div>
+            </div>
+            <!-- Gear Cards -->
+            <div id="gear-container" class="space-y-10"></div>
+            <!-- Budget Builds -->
+            <div id="budget-builds" class="mt-10"></div>
+            <!-- Gear Websites -->
+            <div class="bg-white rounded-lg shadow-lg p-8 mt-10">
+                <h3 class="text-2xl font-bold mb-2">&#128722; Where to Buy Gear in India</h3>
+                <p class="text-gray-600 mb-6">Trusted online stores and brand shops for motorcycle gear.</p>
+                <div id="gear-websites" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+            <!-- Communities -->
+            <div class="bg-white rounded-lg shadow-lg p-8 mt-8">
+                <h3 class="text-2xl font-bold mb-2">&#128101; Rider Gear Communities</h3>
+                <p class="text-gray-600 mb-6">Ask questions, read reviews, and get real-world gear advice from fellow riders.</p>
+                <div id="gear-communities" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+            <!-- Vendor Stores -->
+            <div class="bg-white rounded-lg shadow-lg p-8 mt-8">
+                <h3 class="text-2xl font-bold mb-2">&#128717; Gear Vendor Stores</h3>
+                <p class="text-gray-600 mb-4">Trusted multi-brand and premium gear retailers.</p>
+                <div id="vendor-filters" class="flex flex-wrap gap-2 mb-6">
+                    <button onclick="filterVendors('all')" class="filter-btn px-4 py-2 bg-purple-600 text-white rounded-full">All Vendors</button>
+                    <button onclick="filterVendors('Multi-Brand')" class="filter-btn px-4 py-2 bg-blue-100 text-blue-800 rounded-full hover:bg-blue-600 hover:text-white">Multi-Brand</button>
+                    <button onclick="filterVendors('Premium')" class="filter-btn px-4 py-2 bg-pink-100 text-pink-800 rounded-full hover:bg-pink-600 hover:text-white">Premium</button>
+                    <button onclick="filterVendors('Performance')" class="filter-btn px-4 py-2 bg-orange-100 text-orange-800 rounded-full hover:bg-orange-600 hover:text-white">Performance</button>
+                </div>
+                <div id="vendors-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </div>
+            <!-- Quick Gear Comparison -->
+            <div class="bg-white rounded-lg shadow-lg p-8 mt-8">
+                <h3 class="text-2xl font-bold mb-6">Quick Gear Comparison</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-purple-100">
+                            <tr>
+                                <th class="px-4 py-2 text-left">Equipment</th>
+                                <th class="px-4 py-2 text-left">Budget (&#8377;)</th>
+                                <th class="px-4 py-2 text-left">Mid-range (&#8377;)</th>
+                                <th class="px-4 py-2 text-left">Premium (&#8377;)</th>
+                                <th class="px-4 py-2 text-left">Best For</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="border-b"><td class="px-4 py-3 font-semibold">Helmet</td><td class="px-4 py-3">2,000 - 3,000</td><td class="px-4 py-3">4,500 - 7,000</td><td class="px-4 py-3">12,000 - 25,000</td><td class="px-4 py-3">Beginners / Daily commute / Professional</td></tr>
+                            <tr class="border-b"><td class="px-4 py-3 font-semibold">Jacket</td><td class="px-4 py-3">3,000 - 5,000</td><td class="px-4 py-3">6,000 - 10,000</td><td class="px-4 py-3">15,000 - 30,000</td><td class="px-4 py-3">City riding / Long tours / Sport biking</td></tr>
+                            <tr class="border-b"><td class="px-4 py-3 font-semibold">Gloves</td><td class="px-4 py-3">600 - 1,200</td><td class="px-4 py-3">2,000 - 4,000</td><td class="px-4 py-3">5,000 - 10,000</td><td class="px-4 py-3">Summer riding / Winter protection / Racing</td></tr>
+                            <tr class="border-b"><td class="px-4 py-3 font-semibold">Boots</td><td class="px-4 py-3">1,500 - 3,000</td><td class="px-4 py-3">4,000 - 7,000</td><td class="px-4 py-3">10,000 - 20,000</td><td class="px-4 py-3">Casual / Mountain routes / Professional</td></tr>
+                            <tr><td class="px-4 py-3 font-semibold">Complete Set</td><td class="px-4 py-3">7,000 - 12,000</td><td class="px-4 py-3">20,000 - 35,000</td><td class="px-4 py-3">50,000 - 100,000+</td><td class="px-4 py-3">Budget setup / Balanced protection / Premium gear</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <!-- Recommendations by Condition -->
+            <div class="bg-white rounded-lg shadow-lg p-8 mt-8">
+                <h3 class="text-2xl font-bold mb-6">Recommendations by Condition</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-blue-50 p-6 rounded-lg">
+                        <h4 class="text-lg font-bold mb-3">&#9728;&#65039; Hot &amp; Sunny</h4>
+                        <p class="text-sm text-gray-700 mb-3">Choose lightweight, breathable gear with ventilation mesh</p>
+                        <ul class="text-sm text-gray-600 space-y-1"><li>&#10003; Open-face helmet with sun visor</li><li>&#10003; Mesh jackets with armor pockets</li><li>&#10003; Light-colored protective gear</li><li>&#10003; Rynox Air GT / Solace AIR-X</li></ul>
+                    </div>
+                    <div class="bg-green-50 p-6 rounded-lg">
+                        <h4 class="text-lg font-bold mb-3">&#127783;&#65039; Monsoon &amp; Wet</h4>
+                        <p class="text-sm text-gray-700 mb-3">Waterproof gear with sealed seams and good grip</p>
+                        <ul class="text-sm text-gray-600 space-y-1"><li>&#10003; Fully waterproof jackets &amp; pants</li><li>&#10003; Anti-skid boots with good traction</li><li>&#10003; Reflective gear for visibility</li><li>&#10003; Viaterra / Macna for durability</li></ul>
+                    </div>
+                    <div class="bg-red-50 p-6 rounded-lg">
+                        <h4 class="text-lg font-bold mb-3">&#9968; Mountain &amp; Cold</h4>
+                        <p class="text-sm text-gray-700 mb-3">Insulated, layered gear with wind protection</p>
+                        <ul class="text-sm text-gray-600 space-y-1"><li>&#10003; Full-face helmet with thermal lining</li><li>&#10003; Leather jackets with thermal layer</li><li>&#10003; Insulated gloves &amp; padded boots</li><li>&#10003; Viaterra Kruger / LS2 recommended</li></ul>
+                    </div>
+                    <div class="bg-yellow-50 p-6 rounded-lg">
+                        <h4 class="text-lg font-bold mb-3">&#127949; Daily Commute</h4>
+                        <p class="text-sm text-gray-700 mb-3">Comfortable, durable gear with excellent visibility</p>
+                        <ul class="text-sm text-gray-600 space-y-1"><li>&#10003; Light, comfortable helmet</li><li>&#10003; Textile jackets for ease</li><li>&#10003; Reflective bands &amp; vests</li><li>&#10003; Axor / Studds best value</li></ul>
+                    </div>
+                </div>
+            </div>
+            <!-- Popular Biker Websites -->
+            <div class="bg-white rounded-lg shadow-lg p-8 mt-8">
+                <h3 class="text-2xl font-bold mb-2">&#127760; Popular Biker Websites</h3>
+                <p class="text-gray-600 mb-6">Gear shops, news, reviews, forums, and communities recommended by riders.</p>
+                <div id="website-filters" class="flex flex-wrap gap-2 mb-6">
+                    <button onclick="renderBikerWebsites('all')" class="filter-btn px-4 py-2 bg-gray-800 text-white rounded-full">All</button>
+                    <button onclick="renderBikerWebsites('Gear & Apparel')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-gray-800 hover:text-white">Gear & Apparel</button>
+                    <button onclick="renderBikerWebsites('News & Reviews')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-gray-800 hover:text-white">News & Reviews</button>
+                    <button onclick="renderBikerWebsites('Community')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-gray-800 hover:text-white">Community</button>
+                    <button onclick="renderBikerWebsites('Social & Dating')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-gray-800 hover:text-white">Social</button>
+                </div>
+                <div id="websites-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tips & Community Page -->
+    <div id="tips-page" class="page">
+        <div class="max-w-7xl mx-auto px-4 py-8">
+            <h2 class="text-3xl font-bold mb-8">Biker Tips & Community</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                <div class="space-y-6">
+                    <h3 class="text-2xl font-bold">Safety Tips</h3>
+                    <div id="safety-tips" class="space-y-4"></div>
+                </div>
+                <div class="space-y-6">
+                    <h3 class="text-2xl font-bold">Maintenance Checklist</h3>
+                    <div id="maintenance-tips" class="space-y-4"></div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-lg p-8">
+                <h3 class="text-2xl font-bold mb-6">Community Rides & Stories</h3>
+                <div id="community-stories" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Photo Spots Page -->
+    <div id="photos-page" class="page">
+        <div class="max-w-7xl mx-auto px-4 py-8">
+            <h2 class="text-3xl font-bold mb-8">&#127956; Scenic Photo Locations Across India</h2>
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+                <h3 class="text-lg font-bold mb-4">Filter by Region</h3>
+                <div id="photo-filters" class="flex flex-wrap gap-2">
+                    <button onclick="filterPhotos('all')" class="filter-btn px-4 py-2 bg-purple-600 text-white rounded-full">All (73)</button>
+                    <button onclick="filterPhotos('himalayas')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-purple-600 hover:text-white">&#9968; Himalayas (18)</button>
+                    <button onclick="filterPhotos('northeast')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-purple-600 hover:text-white">&#127748; Northeast (8)</button>
+                    <button onclick="filterPhotos('rajasthan')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-purple-600 hover:text-white">&#127964; Rajasthan (8)</button>
+                    <button onclick="filterPhotos('south')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-purple-600 hover:text-white">&#127754; South India (12)</button>
+                    <button onclick="filterPhotos('west')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-purple-600 hover:text-white">&#127796; West (10)</button>
+                    <button onclick="filterPhotos('central')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-purple-600 hover:text-white">&#128047; Central (7)</button>
+                    <button onclick="filterPhotos('east')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-purple-600 hover:text-white">&#128642; East (10)</button>
+                </div>
+            </div>
+            <div id="photos-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </div>
+    </div>
+
+    <!-- Events Page -->
+    <div id="events-page" class="page">
+        <div class="max-w-7xl mx-auto px-4 py-8">
+            <h2 class="text-3xl font-bold mb-2">&#128197; Motorcycle Events & Rallies</h2>
+            <p class="text-gray-600 mb-8">Festivals, expos, races, adventure rides, and community events across India — 2025-2026 calendar.</p>
+            <!-- Stats Bar -->
+            <div id="events-stats" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8"></div>
+            <!-- Filters -->
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+                <h3 class="text-lg font-bold mb-4"><i class="fas fa-filter text-red-500"></i> Filter by Category</h3>
+                <div id="event-filters" class="flex flex-wrap gap-2">
+                    <button onclick="filterEvents('all')" class="filter-btn px-4 py-2 bg-red-600 text-white rounded-full">All Events</button>
+                    <button onclick="filterEvents('Festival')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-orange-500 hover:text-white">&#128293; Festivals</button>
+                    <button onclick="filterEvents('Expo')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-purple-500 hover:text-white">&#127970; Expos</button>
+                    <button onclick="filterEvents('Racing')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-red-500 hover:text-white">&#127937; Racing</button>
+                    <button onclick="filterEvents('Stunt Event')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-yellow-500 hover:text-white">&#9889; Stunts</button>
+                    <button onclick="filterEvents('Skill Event')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-blue-500 hover:text-white">&#9881;&#65039; Skill</button>
+                    <button onclick="filterEvents('Community Ride')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-green-500 hover:text-white">&#128101; Community</button>
+                    <button onclick="filterEvents('Adventure Ride')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-teal-500 hover:text-white">&#127956;&#65039; Adventure</button>
+                </div>
+            </div>
+            <!-- Highlighted Events -->
+            <div id="featured-events" class="mb-8"></div>
+            <!-- All Events Grid -->
+            <div id="events-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </div>
+    </div>
+
+    <div id="youtubers-page" class="page">
+        <div class="max-w-7xl mx-auto px-4 py-8">
+            <h2 class="text-3xl font-bold mb-2">Motorcycle YouTubers to Follow</h2>
+            <p class="text-gray-600 mb-8">Community-curated list of Indian motorcycle content creators spreading positive vibes. Source: <a href="https://www.reddit.com/r/indianbikes/" target="_blank" class="text-red-600 hover:underline">r/indianbikes</a></p>
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+                <h3 class="text-lg font-bold mb-4"><i class="fab fa-youtube text-red-600"></i> Filter by Content Type</h3>
+                <div id="youtuber-filters" class="flex flex-wrap gap-2">
+                    <button onclick="filterYoutubers('all')" class="filter-btn px-4 py-2 bg-red-600 text-white rounded-full">All</button>
+                    <button onclick="filterYoutubers('Reviews')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-red-600 hover:text-white">Reviews</button>
+                    <button onclick="filterYoutubers('Vlogs & Lifestyle')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-red-600 hover:text-white">Vlogs</button>
+                    <button onclick="filterYoutubers('Travel & Touring')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-red-600 hover:text-white">Touring</button>
+                    <button onclick="filterYoutubers('DIY & Modifications')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-red-600 hover:text-white">DIY & Mods</button>
+                    <button onclick="filterYoutubers('Cinematic Vlogs')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-red-600 hover:text-white">Cinematic</button>
+                    <button onclick="filterYoutubers('Technical Reviews')" class="filter-btn px-4 py-2 bg-gray-200 rounded-full hover:bg-red-600 hover:text-white">Technical</button>
+                </div>
+            </div>
+            <div id="youtubers-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-black text-white py-10 border-t border-gray-800">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-motorcycle text-red-500 text-2xl"></i>
+                    <span class="text-xl font-black uppercase tracking-tight">Biker<span class="text-red-500">Trip</span></span>
+                </div>
+                <p class="text-gray-500 text-sm">&copy; 2026 BikerTrip. Ride More. Plan Better.</p>
+                <div class="flex gap-4 text-gray-500">
+                    <a href="#" class="hover:text-red-500 transition-colors"><i class="fab fa-instagram text-xl"></i></a>
+                    <a href="#" class="hover:text-red-500 transition-colors"><i class="fab fa-youtube text-xl"></i></a>
+                    <a href="#" class="hover:text-red-500 transition-colors"><i class="fab fa-twitter text-xl"></i></a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Weather Modal -->
+    <div id="weather-modal" class="modal-overlay fixed inset-0 bg-black/50 justify-center items-center z-50">
+        <div class="bg-white rounded-lg p-8 max-w-md w-full mx-4">
+            <h3 class="text-2xl font-bold mb-4">Weather Details</h3>
+            <div id="weather-details"></div>
+            <button onclick="closeModal('weather-modal')" class="mt-6 w-full bg-purple-600 text-white py-2 rounded hover:bg-purple-700">Close</button>
+        </div>
+    </div>
+
+    <script src="./india-highway-network.js"></script>
+    <script src="./test-routes.js"></script>
+    <script src="./debug-intermediate-stops.js"></script>
+    <script src="./comprehensive-test.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

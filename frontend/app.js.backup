@@ -1,0 +1,887 @@
+// API base URL
+const API_BASE = 'http://127.0.0.1:8001/api/v1';
+
+// Popular Indian biker destinations
+const POPULAR_DESTINATIONS = [
+    { city: 'Delhi', description: 'Capital city rides', image: '🏙️', lat: 28.7041, lon: 77.1025, route: 'National Highway loops around Delhi' },
+    { city: 'Jaipur', description: 'Desert & pink city routes', image: '🎡', lat: 26.9124, lon: 75.7873, route: 'Scenic Aravalli mountain passes' },
+    { city: 'Goa', description: 'Coastal beach roads', image: '🌴', lat: 15.2993, lon: 73.8243, route: 'Coastal NH17 with ocean views' },
+    { city: 'Shimla', description: 'Himalayan mountain routes', image: '⛰️', lat: 31.7725, lon: 77.1884, route: 'Winding hill station roads' },
+    { city: 'Bangalore', description: 'Tech city & forest trails', image: '🌳', lat: 12.9716, lon: 77.5946, route: 'Western Ghats scenic loops' },
+    { city: 'Mumbai', description: 'Coastal highway adventures', image: '🌊', lat: 19.0760, lon: 72.8777, route: 'Mumbai-Nashik mountain routes' }
+];
+
+// Indian Cities Database with Coordinates (40+ cities)
+const INDIAN_CITIES = {
+    'Delhi': { lat: 28.7041, lon: 77.1025 }, 'Jaipur': { lat: 26.9124, lon: 75.7873 }, 'Goa': { lat: 15.2993, lon: 73.8243 },
+    'Shimla': { lat: 31.7725, lon: 77.1884 }, 'Bangalore': { lat: 12.9716, lon: 77.5946 }, 'Mumbai': { lat: 19.0760, lon: 72.8777 },
+    'Pune': { lat: 18.5204, lon: 73.8567 }, 'Chennai': { lat: 13.0827, lon: 80.2707 }, 'Kolkata': { lat: 22.5726, lon: 88.3639 },
+    'Hyderabad': { lat: 17.3850, lon: 78.4867 }, 'Kochi': { lat: 9.9312, lon: 76.2673 }, 'Indore': { lat: 22.7196, lon: 75.8577 },
+    'Lucknow': { lat: 26.8467, lon: 80.9462 }, 'Ahmedabad': { lat: 23.0225, lon: 72.5714 }, 'Surat': { lat: 21.1458, lon: 72.8348 },
+    'Vadodara': { lat: 22.3072, lon: 73.1812 }, 'Jamshedpur': { lat: 22.8047, lon: 86.1946 }, 'Ranchi': { lat: 23.3441, lon: 85.3096 },
+    'Guwahati': { lat: 26.1445, lon: 91.7362 }, 'Bhopal': { lat: 23.1815, lon: 79.9864 }, 'Nagpur': { lat: 21.1458, lon: 79.0882 },
+    'Visakhapatnam': { lat: 17.6869, lon: 83.2185 }, 'Mysore': { lat: 12.2958, lon: 76.6394 }, 'Coimbatore': { lat: 11.0026, lon: 76.6955 },
+    'Nashik': { lat: 19.9975, lon: 73.7898 }, 'Aurangabad': { lat: 19.8762, lon: 75.3433 }, 'Agra': { lat: 27.1767, lon: 78.0081 },
+    'Varanasi': { lat: 25.3200, lon: 82.9789 }, 'Pushkar': { lat: 26.4860, lon: 74.5470 }, 'Udaipur': { lat: 24.5854, lon: 73.7125 },
+    'Mount Abu': { lat: 24.5923, lon: 72.7339 }, 'Srinagar': { lat: 34.0837, lon: 74.7973 }, 'Leh': { lat: 34.1526, lon: 77.5770 },
+    'Manali': { lat: 32.2396, lon: 77.1887 }, 'Rishikesh': { lat: 30.0889, lon: 78.2680 }, 'Nainital': { lat: 29.3919, lon: 79.4504 },
+    'Darjeeling': { lat: 27.0360, lon: 88.2622 }, 'Gangtok': { lat: 27.5330, lon: 88.6109 }
+};
+
+// Terrain-based average speeds (km/h)
+const TERRAIN_SPEEDS = {
+    'Highway': 80,
+    'Mountain': 50,
+    'City Streets': 40,
+    'Scenic Route': 60
+};
+
+// Vendor Gear Data with Pricing (From Real Indian Vendors)
+const VENDOR_GEAR = [
+    { 
+        name: 'Ryders Arena', 
+        logo: '🏆', 
+        location: 'Bangalore, Pan-India',
+        website: 'www.rydersarena.in',
+        type: 'Premium Multi-Brand', 
+        description: 'India\'s largest biker gear store', 
+        bestFor: ['Complete gear ecosystem', 'All budgets', 'Professional riders'],
+        brands: ['SMK', 'AXOR', 'LS2', 'SCALA', 'RAIDA', 'BBG', 'RYNOX'],
+        pricing: { 
+            'SMK Helmets': '₹3,200 - ₹12,000',
+            'AXOR Helmets': '₹4,750 - ₹10,700',
+            'Riding Jackets': '₹4,499 - ₹8,499',
+            'Riding Boots': '₹5,999 - ₹18,999',
+            'Gloves': '₹999 - ₹4,250'
+        },
+        conditions: 'All weather, EMI available'
+    },
+    { 
+        name: 'Motodrift', 
+        logo: '⚡', 
+        location: 'Bangalore, HSR Layout & Indiranagar',
+        website: 'motodrift.co',
+        type: 'Premium Adventure Gear', 
+        description: 'Specialist in adventure tourism gear', 
+        bestFor: ['Long-distance touring', 'Off-road', 'Adventure riders'],
+        brands: ['Rynox', 'SOLACE', 'DSG', 'LS2', 'Viaterra', 'EvoTech', 'Givi', 'Moto Torque'],
+        pricing: { 
+            'LS2 Jackets': '₹10,299 - ₹12,999',
+            'Rynox Jackets': '₹10,350 - ₹18,900',
+            'DSG Race Jackets': '₹16,499',
+            'Adventure Boots': '₹7,499 - ₹18,999',
+            'Navigation Systems': '₹23,999',
+            'Auxiliary Lights': '₹25,999 - ₹43,000'
+        },
+        conditions: 'Adventure touring, expedition ready'
+    },
+    { 
+        name: 'Gear N Ride (GNR)', 
+        logo: '🎯', 
+        location: 'HSR Layout, Bangalore',
+        website: 'gearnride.in',
+        type: 'Premium e-Shop & Rental', 
+        description: 'Equipment rental + sales for all riders', 
+        bestFor: ['Rentals', 'Try before buy', 'Budget conscious'],
+        brands: ['SOLACE', 'REV\'IT!', 'SENA', 'AKRO', 'Bikeratti'],
+        pricing: { 
+            'SOLACE Riding Gloves': '₹4,250',
+            'SOLACE Jackets': '₹11,150',
+            'SOLACE Pants': '₹10,050 - ₹10,550',
+            'SENA Intercom': '₹16,499 - ₹30,749',
+            'Back Protectors': '₹3,780 - ₹4,200'
+        },
+        conditions: 'Professional gear, rentals available'
+    },
+    { 
+        name: 'HTRZ MODZ', 
+        logo: '🔧', 
+        location: 'Bangalore, Kochi, Perinthalmanna',
+        website: 'htrzmodz.com',
+        type: 'Budget & Accessories', 
+        description: 'Affordable gear, maintenance, customization', 
+        bestFor: ['Budget riders', 'Maintenance', 'Customization'],
+        brands: ['BikeSpec', 'T-Bolt', 'MotoCare', 'JB Racing', 'Kolga Bros'],
+        pricing: { 
+            'Skull Caps': '₹149 - ₹349',
+            'Arm Sleeves': '₹199 - ₹499',
+            'Chain Maintenance Kits': '₹229 - ₹349',
+            'LED Lights': '₹135 - ₹1,500',
+            'Top Boxes': '₹16,499 - ₹20,999'
+        },
+        conditions: 'Budget friendly, combo deals'
+    },
+    { 
+        name: 'BikeNBiker', 
+        logo: '🌍', 
+        location: 'Pan-India (Online)',
+        website: 'www.bikenbiker.com',
+        type: 'Adventure Touring Specialist', 
+        description: 'Premium adventure tourism accessories', 
+        bestFor: ['Serious adventurers', 'Premium gear', 'Bike-specific'],
+        brands: ['GIVI', 'SW-Motech', 'Akrapovic', 'EBC Brakes', 'R&G', 'Evotech'],
+        pricing: { 
+            'GIVI Top Boxes': '₹13,400 - ₹25,299',
+            'SW-Motech Crash Guards': '₹4,900 - ₹23,400',
+            'Tank Pads': '₹5,000',
+            'Akrapovic Exhaust': '₹137,000',
+            'Brake Pads': '₹3,950 - ₹4,800'
+        },
+        conditions: 'Premium quality, bike-specific'
+    }
+];
+
+// Biker Community Stories (Enhanced)
+const EXTENDED_BIKER_STORIES = [
+    { title: '6000km Himalayan Adventure', author: 'Raj Kumar Singh', image: '⛰️', excerpt: 'Covered 6,000 km from Kashmir to Arunachal Pradesh. Rode Khardung La, Manali-Leh, Tawang!', likes: 3420, duration: '45 days', distance: '6,000 km', difficulty: 'Expert' },
+    { title: 'Solo Coastal Ride Chennai to Kochi', author: 'Priya Sharma', image: '🌊', excerpt: 'Rode solo discovering hidden beach towns. Solo female biking is empowering!', likes: 2580, duration: '21 days', distance: '1,200 km', difficulty: 'Moderate' },
+    { title: 'Western Ghats Loop: 800km Challenge', author: 'Vikram Singh', image: '🌲', excerpt: 'Completed 12 major passes with unforgettable views and waterfalls!', likes: 2100, duration: '10 days', distance: '800 km', difficulty: 'Expert' },
+    { title: 'Monsoon at Cherrapunji', author: 'Anjali Desai', image: '🌧️', excerpt: 'Experience wettest place on Earth on bike. Challenging but stunning!', likes: 1800, duration: '7 days', distance: '500 km', difficulty: 'Hard' }
+];
+
+// Photo Locations with Scenic Spots
+const PHOTO_LOCATIONS = [
+    // Himalayan Region
+    { name: 'Khardung La Pass'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/34548994/pexels-photo-34548994.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Nubra Valley'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/36402970/pexels-photo-36402970.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Pangong Lake Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/28257150/pexels-photo-28257150.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Tso Moriri Lake'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/7800311/pexels-photo-7800311.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Manali-Leh Highway'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/28257150/pexels-photo-28257150.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Spiti Valley'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/36696857/pexels-photo-36696857.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Chandrakhani Pass'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/33230283/pexels-photo-33230283.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Dhunseri Khad Waterfall'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/36696857/pexels-photo-36696857.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Kali Tibba Pass'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/33839004/pexels-photo-33839004.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Malana Village Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/36874538/pexels-photo-36874538.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Auli Ski Road'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/34088513/pexels-photo-34088513.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Chopta Sunrise Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/31338602/pexels-photo-31338602.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Rishikesh to Chopta Highway'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/28882935/pexels-photo-28882935.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Chakrata Canyon Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/28257147/pexels-photo-28257147.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Munsiyari Road'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/19070885/pexels-photo-19070885.jpeg?auto=compress&cs=tinysrgb&w=800' },
+
+    // Northeast Region
+    { name: 'Tawang Monastery Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/33230278/pexels-photo-33230278.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Sela Pass'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/33797763/pexels-photo-33797763.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Kaziranga National Park Loop'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/36558489/pexels-photo-36558489.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Kohima Ridge Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/36470562/pexels-photo-36470562.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Cherrapunji-Shillong Road'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/35020947/pexels-photo-35020947.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Dawki River Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/30378592/pexels-photo-30378592.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Gangtok Twisties'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/4164281/pexels-photo-4164281.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Kanyam Road'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/34614735/pexels-photo-34614735.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Agartala Tripura Palace Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/31338602/pexels-photo-31338602.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Manipur Valley Circuit'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/7850550/pexels-photo-7850550.jpeg?auto=compress&cs=tinysrgb&w=800' },
+
+    // Western Ghats Region
+    { name: 'Lonavala Scenic Valley'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/33230283/pexels-photo-33230283.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Khandala Cliff Views'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/33797763/pexels-photo-33797763.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Panchgani Viewpoint'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/34088513/pexels-photo-34088513.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Tamhini Ghat'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/28257147/pexels-photo-28257147.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Nine-Curve Ghat'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/28257147/pexels-photo-28257147.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Dudhsagar Falls'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/36696857/pexels-photo-36696857.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Bandipur Old Town'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/35020947/pexels-photo-35020947.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Mullayanagiri Peak'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/4164281/pexels-photo-4164281.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Chikmagalur Coffee Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/34614735/pexels-photo-34614735.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Bheemeshwari Falls'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/36696857/pexels-photo-36696857.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Coorg Valley Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/33230283/pexels-photo-33230283.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Vagamon Loop'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/34614735/pexels-photo-34614735.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Athirapally Falls'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/36696857/pexels-photo-36696857.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Munnar Tea Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/34614735/pexels-photo-34614735.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Idukki Lake Circuit'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/28882935/pexels-photo-28882935.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Ooty Mountain Road'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/4164281/pexels-photo-4164281.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Coonoor Horizon'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/34614735/pexels-photo-34614735.jpeg?auto=compress&cs=tinysrgb&w=800' },
+
+    // South India
+    { name: 'Yercaud Lake Road'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/28882935/pexels-photo-28882935.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Kodaikanal Pass'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/4164281/pexels-photo-4164281.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Courtallam Falls Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/36696857/pexels-photo-36696857.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Tirupati Ghat Road'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/33230283/pexels-photo-33230283.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Araku Valley Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/33797763/pexels-photo-33797763.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Vikarabad Plateau'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/19070885/pexels-photo-19070885.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Anantagiri Hills'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/4164281/pexels-photo-4164281.jpeg?auto=compress&cs=tinysrgb&w=800' },
+
+    // Rajasthan & Western India
+    { name: 'Mount Abu Scenic Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/33230283/pexels-photo-33230283.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Jaisamand Lake Loop'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/28882935/pexels-photo-28882935.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Meghnagar Ghat'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/28257147/pexels-photo-28257147.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Ambazari Lake Road'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/28882935/pexels-photo-28882935.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Sardar Samand Road'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/28882935/pexels-photo-28882935.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Pali Ghat Highway'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/33797763/pexels-photo-33797763.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Gujarat Coastal Road'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/28257150/pexels-photo-28257150.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Polo Forest Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/34614735/pexels-photo-34614735.jpeg?auto=compress&cs=tinysrgb&w=800' },
+
+    // Central India
+    { name: 'Pachmarhi Mountain Loop'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/33230283/pexels-photo-33230283.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Kanheswar Pass'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/33797763/pexels-photo-33797763.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Bandhavgarh Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/36558489/pexels-photo-36558489.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Amarkantak Mountain'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/33230283/pexels-photo-33230283.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Kanha National Park Loop'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/36558489/pexels-photo-36558489.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Jabalpur Marble Rocks'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/28257147/pexels-photo-28257147.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Chhattisgarh Forest Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/34614735/pexels-photo-34614735.jpeg?auto=compress&cs=tinysrgb&w=800' },
+
+    // East India
+    { name: 'Darjeeling Himalayan Road'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/34614735/pexels-photo-34614735.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Shillong Peak Loop'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/19070885/pexels-photo-19070885.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Kanyakumari Road'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/34614735/pexels-photo-34614735.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Tiger Hill Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/31338602/pexels-photo-31338602.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Lamahatta Loop'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/19070885/pexels-photo-19070885.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Ranchi Waterfall Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/36696857/pexels-photo-36696857.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Hazaribagh Lake Loop'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/28882935/pexels-photo-28882935.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Puri Lighthouse Road'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/28257150/pexels-photo-28257150.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Konark Temple Route'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/35020947/pexels-photo-35020947.jpeg?auto=compress&cs=tinysrgb&w=800' },
+    { name: 'Simlipal Mountain'[PLACEHOLDER]photoUrl: 'https://images.pexels.com/photos/36558489/pexels-photo-36558489.jpeg?auto=compress&cs=tinysrgb&w=800' }
+];
+
+// Safety Tips
+const SAFETY_TIPS = [
+    { title: 'Pre-Ride Inspection (TCLOCS)', icon: '🔧', tips: ['T - Tires: Check pressure & tread', 'C - Chain: Lubricate', 'L - Lights: Test all', 'O - Oil: Check level', 'C - Coolant: Check level', 'S - Switches: Test controls'] },
+    { title: 'Indian Traffic Safety', icon: '🚦', tips: ['Assume unpredictability', 'Use indicators early', 'Maintain 3+ sec distance', 'Always use headlight', 'Lane discipline', 'Watch for animals'] },
+    { title: 'Weather Safety', icon: '🌦️', tips: ['Rain: Reduce speed', 'Heat: Stay hydrated', 'Cold: Wear layers', 'Fog: Use full lights', 'Wind: Control throttle', 'Night: Avoid if possible'] },
+    { title: 'Navigation', icon: '📍', tips: ['Download offline maps', 'Inform route plan', 'Share location', 'Carry power bank', 'Know fuel efficiency', 'Note emergency contacts'] },
+    { title: 'Emergency Handling', icon: '🚨', tips: ['Brake gently', 'Release in skid', 'Move to safe side', 'Call 100 or 102', 'Don\'t panic if lost', 'Seek mechanical help'] },
+    { title: 'Night Riding', icon: '🌙', tips: ['Only if familiar route', 'Use both lights', 'Wear reflective gear', 'Reduce speed 30-40%', 'Avoid oncoming lights', 'Rest every 2 hours'] }
+];
+
+// Maintenance Tips
+const MAINTENANCE_TIPS = [
+    { title: 'Monthly', icon: '📅', tasks: ['Check tires', 'Inspect brakes', 'Check fluids', 'Test lights', 'Check battery', 'Look for leaks'] },
+    { title: 'Every 5,000 km', icon: '⚙️', tasks: ['Oil change', 'Chain care', 'Battery check', 'Brake fluid', 'Tire rotation', 'Coolant level'] },
+    { title: 'Every 10,000 km', icon: '🔩', tasks: ['Full oil service', 'Air filter', 'Chain replace', 'Suspension check', 'Brake check', 'Electrical inspection'] },
+    { title: 'Seasonal', icon: '🌍', tasks: ['Summer: Coolant check', 'Monsoon: Waterproof', 'Winter: Battery check', 'Pre-rain: Service', 'Post-rain: Dry out', 'Yearly: Full service'] },
+    { title: 'Chain Care', icon: '⛓️', tasks: ['Clean every 500km', 'Lubricate properly', 'Check tension', 'Inspect links', 'Align sprockets', 'Replace when worn'] },
+    { title: 'Tire Care', icon: '🛞', tasks: ['Check pressure monthly', 'Inspect condition', 'Rotate every 5k', 'Balance if needed', 'Replace at 1.6mm', 'Avoid overload'] }
+];
+
+// Initialize App
+// Consolidated initialization - only one DOMContentLoaded listener
+// DO NOT ADD MULTIPLE LISTENERS - they conflict with each other!
+
+function initTripPlanner() {
+    const fromCityInput = document.getElementById('from-city');
+    const toCityInput = document.getElementById('to-city');
+    const terrainSelect = document.getElementById('terrain');
+    const citiesList = document.getElementById('cities-list');
+    
+    if (citiesList) {
+        const citiesHTML = Object.keys(INDIAN_CITIES).map(city => `<option value="${city}">`).join('');
+        citiesList.innerHTML = citiesHTML;
+    }
+    
+    if (fromCityInput && toCityInput) {
+        fromCityInput.addEventListener('input', autoCalculateDistance);
+        toCityInput.addEventListener('input', autoCalculateDistance);
+    }
+    
+    if (terrainSelect) {
+        terrainSelect.addEventListener('change', autoCalculateDistance);
+    }
+    
+    setTimeout(() => {
+        if (document.getElementById('vendors-container')) {
+            loadVendors();
+        }
+    }, 100);
+}
+
+function showPage(pageId) {
+    // Hide all pages first using only inline styles
+    const pages = document.querySelectorAll('.page');
+    pages.forEach(p => {
+        p.style.display = 'none';
+    });
+    
+    // Show the selected page using inline style (overrides CSS)
+    const pageElementId = pageId + '-page';
+    const page = document.getElementById(pageElementId);
+    
+    if (page) {
+        page.style.display = 'block';
+        page.style.visibility = 'visible';
+        
+        // Load specific page content
+        if (pageId === 'photos') {
+            setTimeout(() => loadPhotos(), 100);
+        } else if (pageId === 'gear') {
+            setTimeout(() => loadGearGuide(), 100);
+        } else if (pageId === 'tips') {
+            setTimeout(() => loadTips(), 100);
+        } else if (pageId === 'vendors') {
+            setTimeout(() => loadVendors(), 100);
+        } else if (pageId === 'dashboard') {
+            setTimeout(() => loadDashboard(), 100);
+        }
+        
+        // Scroll to top
+        setTimeout(() => window.scrollTo(0, 0), 50);
+    }
+}
+
+async function loadDashboard() {
+    try {
+        // Load stats
+        try {
+            const healthRes = await fetch(`${API_BASE}/health/status`);
+            if (!healthRes.ok) {
+                throw new Error(`Health check failed: ${healthRes.status}`);
+            }
+            const health = await healthRes.json();
+            
+            const statsHTML = `
+                <div class="bg-white rounded-lg shadow-lg p-6 card-hover">
+                    <p class="text-gray-600 font-semibold">Service</p>
+                    <p class="text-3xl font-bold text-green-600">✓ ${health.status}</p>
+                </div>
+                <div class="bg-white rounded-lg shadow-lg p-6 card-hover">
+                    <p class="text-gray-600 font-semibold">Version</p>
+                    <p class="text-3xl font-bold text-purple-600">${health.version}</p>
+                </div>
+                <div class="bg-white rounded-lg shadow-lg p-6 card-hover">
+                    <p class="text-gray-600 font-semibold">API Status</p>
+                    <p class="text-2xl font-bold text-blue-600">Ready</p>
+                </div>
+                <div class="bg-white rounded-lg shadow-lg p-6 card-hover">
+                    <p class="text-gray-600 font-semibold">Cache</p>
+                    <p class="text-2xl font-bold text-orange-600">Active</p>
+                </div>
+            `;
+            const statsContainer = document.getElementById('stats-container');
+            if (statsContainer) {
+                statsContainer.innerHTML = statsHTML;
+            }
+        } catch (statsError) {
+            // Continue anyway - load cities even if stats fail
+        }
+        
+        // Always load cities
+        loadCities();
+        
+    } catch (error) {
+        // Try to load cities as fallback
+        try {
+            loadCities();
+        }
+    }
+}
+
+function loadCities() {
+    try {
+        const citiesContainer = document.getElementById('cities-container');
+        if (!citiesContainer) {
+            return;
+        }
+        
+        const citiesHTML = POPULAR_DESTINATIONS.map(city => `
+            <div class="bg-white rounded-lg shadow-lg overflow-hidden card-hover cursor-pointer" onclick="getCityWeather('${city.city}', ${city.lat}, ${city.lon})">
+                <div class="bg-gradient-to-r from-purple-600 to-pink-600 h-32 flex items-center justify-center text-6xl">${city.image}</div>
+                <div class="p-6">
+                    <h3 class="text-2xl font-bold mb-2">${city.city}</h3>
+                    <p class="text-gray-600 mb-2">${city.description}</p>
+                    <p class="text-sm text-gray-500">${city.route}</p>
+                    <button onclick="event.stopPropagation(); showPage('planner'); populatePlannerFrom('${city.city}')" class="mt-4 w-full bg-purple-600 text-white py-2 rounded font-semibold hover:bg-purple-700">Plan Trip</button>
+                </div>
+            </div>
+        `).join('');
+        
+        citiesContainer.innerHTML = citiesHTML;
+    } catch (error) {
+    }
+}
+
+async function getCityWeather(city, lat, lon) {
+    try {
+        const res = await fetch(`${API_BASE}/weather/${city}`);
+        const weather = await res.json();
+        const bciRes = await fetch(`${API_BASE}/bci?temperature=${weather.temperature}&humidity=${weather.humidity}&wind_speed=${weather.wind_speed}`);
+        const bci = await bciRes.json();
+        
+        const weatherHTML = `
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div><p class="text-gray-600">Temp</p><p class="text-2xl font-bold">${weather.temperature}°C</p></div>
+                    <div><p class="text-gray-600">Feels Like</p><p class="text-2xl font-bold">${weather.feels_like}°C</p></div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><p class="text-gray-600">Humidity</p><p class="text-2xl font-bold">${weather.humidity}%</p></div>
+                    <div><p class="text-gray-600">Wind</p><p class="text-2xl font-bold">${weather.wind_speed} m/s</p></div>
+                </div>
+                <div><p class="text-gray-600">Conditions</p><p class="text-xl font-bold">${weather.description}</p></div>
+                <div class="${bci.bci_score > 8 ? 'bci-excellent' : bci.bci_score > 6 ? 'bci-good' : 'bci-caution'} text-white p-4 rounded">
+                    <p class="font-semibold">BCI: ${bci.bci_score}/10</p><p>${bci.comfort_description}</p>
+                </div>
+            </div>
+        `;
+        document.getElementById('weather-details').innerHTML = weatherHTML;
+        document.getElementById('weather-modal').classList.add('active');
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).classList.remove('active');
+}
+
+// Distance calculation (Haversine formula)
+function calculateDistance(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon/2) * Math.sin(dLon/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return Math.round(R * c);
+}
+
+// Auto-calculate distance and duration
+function autoCalculateDistance() {
+    const fromCity = document.getElementById('from-city').value.trim();
+    const toCity = document.getElementById('to-city').value.trim();
+    const terrain = document.getElementById('terrain').value;
+    
+    if (!fromCity || !toCity) return;
+    
+    const fromCoordsKey = Object.keys(INDIAN_CITIES).find(key => key.toLowerCase() === fromCity.toLowerCase());
+    const toCoordsKey = Object.keys(INDIAN_CITIES).find(key => key.toLowerCase() === toCity.toLowerCase());
+    
+    if (fromCoordsKey && toCoordsKey) {
+        const fromCoords = INDIAN_CITIES[fromCoordsKey];
+        const toCoords = INDIAN_CITIES[toCoordsKey];
+        
+        const distance = calculateDistance(fromCoords.lat, fromCoords.lon, toCoords.lat, toCoords.lon);
+        const terrainSpeed = TERRAIN_SPEEDS[terrain] || 60;
+        const duration = Math.ceil(distance / terrainSpeed);
+        
+        document.getElementById('distance').value = distance;
+        document.getElementById('duration').value = duration;
+        
+        [document.getElementById('distance'), document.getElementById('duration')].forEach(input => {
+            input.style.backgroundColor = '#dbeafe';
+            setTimeout(() => { input.style.backgroundColor = 'white'; }, 800);
+        });
+    }
+}
+
+function populatePlannerFrom(city) {
+    document.getElementById('from-city').value = city;
+    autoCalculateDistance();
+}
+
+function getLocationsOnRoute(fromCity, toCity) {
+    const fromCoordsKey = Object.keys(INDIAN_CITIES).find(key => key.toLowerCase() === fromCity.toLowerCase());
+    const toCoordsKey = Object.keys(INDIAN_CITIES).find(key => key.toLowerCase() === toCity.toLowerCase());
+    
+    if (!fromCoordsKey || !toCoordsKey) return [];
+    
+    const fromCoords = INDIAN_CITIES[fromCoordsKey];
+    const toCoords = INDIAN_CITIES[toCoordsKey];
+    
+    // Create bounding box with 2 degree buffer (roughly 200km)
+    const minLat = Math.min(fromCoords.lat, toCoords.lat) - 2;
+    const maxLat = Math.max(fromCoords.lat, toCoords.lat) + 2;
+    const minLon = Math.min(fromCoords.lon, toCoords.lon) - 2;
+    const maxLon = Math.max(fromCoords.lon, toCoords.lon) + 2;
+    
+    // Filter locations that fall within the bounding box of the route
+    return PHOTO_LOCATIONS.filter(loc => {
+        // Try to extract coordinates from location name/description
+        const isInBBox = loc.lat >= minLat && loc.lat <= maxLat && 
+                        loc.lon >= minLon && loc.lon <= maxLon;
+        return isInBBox;
+    });
+}
+
+// Add coordinates to photo locations for route filtering
+PHOTO_LOCATIONS.forEach(loc => {
+    const coordMap = {
+        // Himalayan Region
+        'Khardung La Pass': { lat: 34.27, lon: 77.58 },
+        'Nubra Valley': { lat: 34.63, lon: 77.66 },
+        'Pangong Lake Route': { lat: 33.78, lon: 78.90 },
+        'Tso Moriri Lake': { lat: 32.77, lon: 78.24 },
+        'Manali-Leh Highway': { lat: 33.00, lon: 77.50 },
+        'Spiti Valley': { lat: 31.75, lon: 78.07 },
+        'Chandrakhani Pass': { lat: 32.14, lon: 77.25 },
+        'Dhunseri Khad Waterfall': { lat: 31.85, lon: 77.25 },
+        'Kali Tibba Pass': { lat: 31.90, lon: 76.75 },
+        'Malana Village Route': { lat: 32.19, lon: 77.39 },
+        'Auli Ski Road': { lat: 30.55, lon: 79.58 },
+        'Chopta Sunrise Route': { lat: 30.04, lon: 79.60 },
+        'Rishikesh to Chopta Highway': { lat: 30.06, lon: 78.73 },
+        'Chakrata Canyon Route': { lat: 30.69, lon: 77.64 },
+        'Munsiyari Road': { lat: 29.62, lon: 80.18 },
+        // Northeast Region
+        'Tawang Monastery Route': { lat: 27.59, lon: 91.92 },
+        'Sela Pass': { lat: 27.65, lon: 91.97 },
+        'Kaziranga National Park Loop': { lat: 26.56, lon: 93.15 },
+        'Kohima Ridge Route': { lat: 25.68, lon: 94.11 },
+        'Cherrapunji-Shillong Road': { lat: 25.33, lon: 91.63 },
+        'Dawki River Route': { lat: 25.18, lon: 91.92 },
+        'Gangtok Twisties': { lat: 27.53, lon: 88.61 },
+        'Kanyam Road': { lat: 27.32, lon: 88.57 },
+        'Agartala Tripura Palace Route': { lat: 23.84, lon: 91.27 },
+        'Manipur Valley Circuit': { lat: 24.81, lon: 94.79 },
+        // Western Ghats Region
+        'Lonavala Scenic Valley': { lat: 18.75, lon: 73.40 },
+        'Khandala Cliff Views': { lat: 18.64, lon: 73.42 },
+        'Panchgani Viewpoint': { lat: 18.72, lon: 73.87 },
+        'Tamhini Ghat': { lat: 18.95, lon: 73.65 },
+        'Nine-Curve Ghat': { lat: 14.38, lon: 75.12 },
+        'Dudhsagar Falls': { lat: 15.30, lon: 74.00 },
+        'Bandipur Old Town': { lat: 12.93, lon: 75.68 },
+        'Mullayanagiri Peak': { lat: 13.35, lon: 75.65 },
+        'Chikmagalur Coffee Route': { lat: 13.31, lon: 75.77 },
+        'Bheemeshwari Falls': { lat: 12.35, lon: 77.65 },
+        'Coorg Valley Route': { lat: 12.33, lon: 75.74 },
+        'Vagamon Loop': { lat: 9.73, lon: 76.71 },
+        'Athirapally Falls': { lat: 10.23, lon: 76.57 },
+        'Munnar Tea Route': { lat: 10.37, lon: 76.73 },
+        'Idukki Lake Circuit': { lat: 9.86, lon: 76.93 },
+        'Ooty Mountain Road': { lat: 11.41, lon: 76.69 },
+        'Coonoor Horizon': { lat: 11.35, lon: 76.79 },
+        // South India
+        'Yercaud Lake Road': { lat: 11.86, lon: 78.80 },
+        'Kodaikanal Pass': { lat: 10.24, lon: 77.48 },
+        'Courtallam Falls Route': { lat: 8.99, lon: 77.72 },
+        'Tirupati Ghat Road': { lat: 13.18, lon: 79.84 },
+        'Araku Valley Route': { lat: 18.15, lon: 83.13 },
+        'Vikarabad Plateau': { lat: 17.35, lon: 78.18 },
+        'Anantagiri Hills': { lat: 17.41, lon: 78.76 },
+        // Rajasthan & Western India
+        'Mount Abu Scenic Route': { lat: 24.59, lon: 72.73 },
+        'Jaisamand Lake Loop': { lat: 23.91, lon: 73.73 },
+        'Meghnagar Ghat': { lat: 22.24, lon: 74.89 },
+        'Ambazari Lake Road': { lat: 22.30, lon: 74.59 },
+        'Sardar Samand Road': { lat: 25.92, lon: 72.56 },
+        'Pali Ghat Highway': { lat: 24.92, lon: 72.81 },
+        'Gujarat Coastal Road': { lat: 20.28, lon: 71.19 },
+        'Polo Forest Route': { lat: 22.65, lon: 73.36 },
+        // Central India
+        'Pachmarhi Mountain Loop': { lat: 22.49, lon: 78.44 },
+        'Kanheswar Pass': { lat: 22.15, lon: 78.40 },
+        'Bandhavgarh Route': { lat: 23.50, lon: 80.00 },
+        'Amarkantak Mountain': { lat: 22.59, lon: 81.77 },
+        'Kanha National Park Loop': { lat: 22.28, lon: 80.68 },
+        'Jabalpur Marble Rocks': { lat: 23.15, lon: 79.73 },
+        'Chhattisgarh Forest Route': { lat: 21.25, lon: 81.63 },
+        // East India
+        'Darjeeling Himalayan Road': { lat: 27.03, lon: 88.26 },
+        'Shillong Peak Loop': { lat: 27.49, lon: 88.49 },
+        'Kanyakumari Road': { lat: 27.18, lon: 88.42 },
+        'Tiger Hill Route': { lat: 27.06, lon: 88.24 },
+        'Lamahatta Loop': { lat: 27.20, lon: 88.32 },
+        'Ranchi Waterfall Route': { lat: 23.34, lon: 85.31 },
+        'Hazaribagh Lake Loop': { lat: 23.99, lon: 84.68 },
+        'Puri Lighthouse Road': { lat: 19.80, lon: 85.83 },
+        'Konark Temple Route': { lat: 19.74, lon: 86.10 },
+        'Simlipal Mountain': { lat: 21.65, lon: 86.25 }
+    };
+    const coords = coordMap[loc.name];
+    if (coords) {
+        loc.lat = coords.lat;
+        loc.lon = coords.lon;
+    }
+});
+
+function planTrip() {
+    const from = document.getElementById('from-city').value;
+    const to = document.getElementById('to-city').value;
+    const distance = document.getElementById('distance').value;
+    const duration = document.getElementById('duration').value;
+    const terrain = document.getElementById('terrain').value;
+    
+    if (!from || !to || !distance || !duration) {
+        alert('Please complete all fields');
+        return;
+    }
+    
+    const tripSummary = `
+        <div class="space-y-4">
+            <div class="border-l-4 border-purple-600 pl-4">
+                <p class="text-gray-600">Route</p><p class="text-xl font-bold">${from} → ${to}</p>
+            </div>
+            <div class="grid grid-cols-3 gap-4">
+                <div><p class="text-gray-600">Distance</p><p class="text-2xl font-bold">${distance}km</p></div>
+                <div><p class="text-gray-600">Duration</p><p class="text-2xl font-bold">${duration}h</p></div>
+                <div><p class="text-gray-600">Avg Speed</p><p class="text-2xl font-bold">${Math.round(distance/duration)}km/h</p></div>
+            </div>
+            <div><p class="text-gray-600">Terrain</p><p class="text-xl font-bold">${terrain}</p></div>
+            <div class="bg-blue-50 p-4 rounded">
+                <p class="font-semibold mb-2">Recommended Breaks:</p>
+                <p>Stop every 2-3 hours (${Math.round(distance/100)} stops)</p>
+                <p class="text-sm text-gray-600 mt-2">Hydrate, check tires, rest legs</p>
+            </div>
+        </div>
+    `;
+    document.getElementById('trip-summary').innerHTML = tripSummary;
+    
+    // Get locations actually on the route
+    const routeLocations = getLocationsOnRoute(from, to);
+    
+    let scenicStopsHTML = '';
+    if (routeLocations.length > 0) {
+        scenicStopsHTML = routeLocations.slice(0, 4).map(loc => `
+            <div class="border rounded-lg p-4 hover:shadow-lg bg-green-50">
+                <div class="flex items-start gap-3">
+                    <span class="text-2xl">${loc.image}</span>
+                    <div class="flex-1">
+                        <h4 class="font-bold text-green-700">${loc.name}</h4>
+                        <p class="text-sm text-gray-600">${loc.location}</p>
+                        <p class="text-xs text-green-600 mt-1">✓ On your route!</p>
+                        <p class="text-xs text-gray-500">${loc.distance}</p>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    } else {
+        scenicStopsHTML = `
+            <div class="border border-yellow-300 rounded-lg p-4 bg-yellow-50">
+                <p class="text-sm text-yellow-800"><strong>ℹ️ No major scenic stops on this direct route.</strong></p>
+                <p class="text-xs text-gray-600 mt-2">Consider a scenic detour or alternative route for waterfalls and viewpoints.</p>
+                <p class="text-xs text-gray-600 mt-2">💡 Recommended: Check roads via Western Ghats or mountain passes for adventure.</p>
+            </div>
+        `;
+    }
+    document.getElementById('scenic-stops').innerHTML = scenicStopsHTML;
+}
+
+// Load Gear Guide
+function loadGearGuide() {
+    try {
+        const gearHTML = VENDOR_GEAR.map(vendor => `
+            <div class="bg-white rounded-lg shadow-lg p-6 card-hover">
+                <div class="text-5xl mb-4">${vendor.logo}</div>
+                <h3 class="text-xl font-bold mb-2">${vendor.name}</h3>
+                <p class="text-sm font-semibold text-purple-600 mb-2">${vendor.type}</p>
+                <p class="text-gray-700 text-sm mb-3">${vendor.description}</p>
+                ${vendor.pricing ? `<div class="mb-3 text-xs text-gray-600">${Object.entries(vendor.pricing).map(([k,v]) => `<div><strong>${k}:</strong> ${v}</div>`).join('')}</div>` : ''}
+                ${vendor.models ? `<div class="text-xs text-gray-600">${Object.entries(vendor.models).map(([k,v]) => `<div><strong>${k}:</strong> ${v}</div>`).join('')}</div>` : ''}
+            </div>
+        `).join('');
+        
+        if (document.getElementById('gear-container')) {
+            document.getElementById('gear-container').innerHTML = gearHTML;
+        }
+    } catch (error) {
+    }
+}
+
+// Load Tips
+function loadTips() {
+    try {
+        
+        const safetyHTML = SAFETY_TIPS.map(tip => `
+            <div class="bg-white rounded-lg shadow-lg p-6 card-hover">
+                <h4 class="text-lg font-bold mb-3 flex items-center gap-2"><span class="text-2xl">${tip.icon}</span>${tip.title}</h4>
+                <ul class="space-y-2 text-gray-700">${tip.tips.map(t => `<li class="flex items-start gap-2"><span class="text-green-600">→</span>${t}</li>`).join('')}</ul>
+            </div>
+        `).join('');
+        if (document.getElementById('safety-tips')) {
+            document.getElementById('safety-tips').innerHTML = safetyHTML;
+        }
+        
+        const maintenanceHTML = MAINTENANCE_TIPS.map(tip => `
+            <div class="bg-white rounded-lg shadow-lg p-6 card-hover">
+                <h4 class="text-lg font-bold mb-3 flex items-center gap-2"><span class="text-2xl">${tip.icon}</span>${tip.title}</h4>
+                <ul class="space-y-2 text-gray-700">${tip.tasks.map(t => `<li class="flex items-start gap-2"><span class="text-blue-600">●</span>${t}</li>`).join('')}</ul>
+            </div>
+        `).join('');
+        if (document.getElementById('maintenance-tips')) {
+            document.getElementById('maintenance-tips').innerHTML = maintenanceHTML;
+        }
+        
+        const storiesHTML = EXTENDED_BIKER_STORIES.map(story => `
+            <div class="bg-gradient-to-br from-purple-50 to-pink-50 rounded-lg shadow-lg p-6 card-hover">
+                <div class="text-5xl mb-4">${story.image}</div>
+                <h4 class="text-lg font-bold mb-2">${story.title}</h4>
+                <p class="text-sm text-gray-600 mb-3">${story.excerpt}</p>
+                <div class="grid grid-cols-3 gap-2 mb-3 text-xs bg-white bg-opacity-70 p-2 rounded">
+                    <div>📅 ${story.duration}</div><div>🛣️ ${story.distance}</div><div>⭐ ${story.difficulty}</div>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-gray-700">by ${story.author}</span>
+                    <span class="text-red-500 font-semibold">❤️ ${story.likes.toLocaleString()}</span>
+                </div>
+            </div>
+        `).join('');
+        if (document.getElementById('community-stories')) {
+            document.getElementById('community-stories').innerHTML = storiesHTML;
+        }
+    } catch (error) {
+    }
+}
+
+// Photo Gallery
+let currentFilter = 'all';
+
+function filterPhotos(filter) {
+    currentFilter = filter;
+    loadPhotos();
+}
+
+function loadPhotos() {
+    try {
+        
+        const photosHTML = filtered.map(photo => `
+            <div class="bg-white rounded-lg shadow-lg overflow-hidden card-hover cursor-pointer group">
+                <!-- Photo Image with Overlay -->
+                <div class="relative h-64 overflow-hidden bg-gray-300">
+                    <img src="${photo.photoUrl}" alt="${photo.name}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" onerror="this.src='https://via.placeholder.com/500x300?text=${encodeURIComponent(photo.name)}'">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-0 group-hover:opacity-80 transition-opacity duration-300 flex items-end">
+                        <div class="text-white p-4 w-full">
+                            <p class="text-sm font-semibold">📸 Click to view more</p>
+                        </div>
+                    </div>
+                    <!-- Emoji Badge -->
+                    <div class="absolute top-3 right-3 text-4xl bg-white rounded-full w-14 h-14 flex items-center justify-center shadow-lg">${photo.image}</div>
+                </div>
+                
+                <!-- Info Section -->
+                <div class="p-5">
+                    <h3 class="text-lg font-bold text-gray-800 mb-2">${photo.name}</h3>
+                    <p class="text-sm text-purple-600 font-semibold mb-3">📍 ${photo.location}</p>
+                    <p class="text-sm text-gray-600 mb-3 line-clamp-2">${photo.description}</p>
+                    
+                    <!-- Details Grid -->
+                    <div class="grid grid-cols-3 gap-2 mb-4 text-xs">
+                        <div class="bg-blue-50 rounded p-2">
+                            <p class="text-gray-500 font-semibold">Elevation</p>
+                            <p class="text-blue-600 font-bold">${photo.elevation || photo.height}</p>
+                        </div>
+                        <div class="bg-green-50 rounded p-2">
+                            <p class="text-gray-500 font-semibold">Best Time</p>
+                            <p class="text-green-600 font-bold text-xs">${photo.bestTime}</p>
+                        </div>
+                        <div class="bg-orange-50 rounded p-2">
+                            <p class="text-gray-500 font-semibold">Distance</p>
+                            <p class="text-orange-600 font-bold text-xs">${photo.distance}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Action Button -->
+                    <button onclick="alert('Location: ' + '${photo.location}' + '\\n\\n' + '${photo.description}' + '\\n\\nBest Time: ${photo.bestTime}')" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2 rounded transition-colors">
+                        View Details →
+                    </button>
+                </div>
+            </div>
+        `).join('');
+        
+        const container = document.getElementById('photos-container');
+        if (!container) {
+            return;
+        }
+        
+        container.innerHTML = photosHTML;
+        
+        // If filtering, show result count
+        if (currentFilter !== 'all') {
+            const regionName = {
+                'himalayas': 'Himalayan',
+                'northeast': 'Northeast',
+                'western-ghats': 'Western Ghats',
+                'south': 'South Indian',
+                'rajasthan': 'Rajasthan',
+                'west': 'Western',
+                'central': 'Central India',
+                'east': 'East India'
+            }[currentFilter];
+            const resultCount = filtered.length;
+            container.innerHTML = `<div class="col-span-full text-center py-4 text-gray-600 font-semibold mb-4">Found ${resultCount} ${regionName} locations</div>` + container.innerHTML;
+        }
+    } catch (error) {
+    }
+}
+
+// Vendor filtering
+let currentVendorFilter = 'all';
+
+function filterVendors(filter) {
+    currentVendorFilter = filter;
+    loadVendors();
+}
+
+function loadVendors() {
+    let filtered = VENDOR_GEAR;
+    
+    if (currentVendorFilter === 'budget') {
+        filtered = VENDOR_GEAR.filter(v => ['HTRZ MODZ'].includes(v.name));
+    } else if (currentVendorFilter === 'premium') {
+        filtered = VENDOR_GEAR.filter(v => ['BikeNBiker', 'Motodrift'].includes(v.name));
+    } else if (currentVendorFilter === 'adventure') {
+        filtered = VENDOR_GEAR.filter(v => ['BikeNBiker', 'Motodrift', 'Gear N Ride'].includes(v.name));
+    } else if (currentVendorFilter === 'integrated') {
+        filtered = VENDOR_GEAR.filter(v => ['Ryders Arena', 'Gear N Ride'].includes(v.name));
+    }
+    
+    const vendorsHTML = filtered.map(vendor => `
+        <div class="bg-white rounded-lg shadow-lg overflow-hidden card-hover">
+            <div class="bg-gradient-to-r from-blue-500 to-purple-600 h-32 flex items-center justify-center text-6xl">${vendor.logo}</div>
+            <div class="p-6">
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <h3 class="text-xl font-bold">${vendor.name}</h3>
+                        <p class="text-sm text-blue-600 font-semibold">${vendor.type}</p>
+                    </div>
+                </div>
+                <p class="text-sm text-gray-600 mb-2">📍 ${vendor.location}</p>
+                <p class="text-xs text-blue-500 mb-3">🌐 ${vendor.website}</p>
+                <p class="text-sm text-gray-700 mb-4">${vendor.description}</p>
+                
+                <div class="mb-4 border-t pt-3">
+                    <p class="font-semibold text-sm mb-2">Brands Stocked:</p>
+                    <div class="flex flex-wrap gap-1">${vendor.brands.map(b => `<span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">${b}</span>`).join('')}</div>
+                </div>
+                
+                <div class="mb-4">
+                    <p class="font-semibold text-sm mb-2">Best For:</p>
+                    <div class="flex flex-wrap gap-1">${vendor.bestFor.map(item => `<span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">${item}</span>`).join('')}</div>
+                </div>
+                
+                ${vendor.pricing ? `<div class="mb-3 border-t pt-3">
+                    <p class="font-semibold text-sm mb-2">💰 Price Range:</p>
+                    ${Object.entries(vendor.pricing).map(([item, price]) => `<div class="text-xs text-gray-600"><strong>${item}:</strong> ${price}</div>`).join('')}
+                </div>` : ''}
+                
+                <div class="bg-gradient-to-r from-yellow-50 to-orange-50 p-3 rounded text-xs text-gray-800">
+                    <strong>✅ ${vendor.conditions}</strong>
+                </div>
+            </div>
+        </div>
+    `).join('');
+    
+    if (document.getElementById('vendors-container')) document.getElementById('vendors-container').innerHTML = vendorsHTML;
+}
+
+// Load all
+// Single consolidated initialization on page load
+document.addEventListener('DOMContentLoaded', async () => {
+    
+    try {
+        // Ensure dashboard is visible first
+        showPage('dashboard');
+        
+        // Load all pages
+        await loadDashboard();
+        initTripPlanner();
+        loadGearGuide();
+        loadTips();
+        loadPhotos();
+        
+    } catch (error) {
+    }
+});
+
+// Alternative for timing issues
+window.addEventListener('load', () => {
+    // Ensure dashboard is visible
+    const dashboardPage = document.getElementById('dashboard-page');
+    if (dashboardPage && dashboardPage.classList.contains('hidden')) {
+        showPage('dashboard');
+    }
+    // Force reload of dashboard data
+    try {
+        loadDashboard();
+        loadGearGuide();
+        loadPhotos();
+        loadTips();
+    } catch (error) {
+    }
+});
