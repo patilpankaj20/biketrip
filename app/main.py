@@ -4,13 +4,18 @@ SRE-grade reliability with async/await, caching, and comprehensive monitoring
 """
 import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 
 from app.config import get_settings
 from app.routers import biker_assistant, health
+from app.routers import proxy
 from app.utils.cache import cache
+from app.utils.rate_limiter import limiter
 
 # Configure logging
 logging.basicConfig(
@@ -48,19 +53,33 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Add CORS middleware
+# Rate-limiting state (SlowAPI reads app.state.limiter)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_middleware(SlowAPIMiddleware)
+
+# CORS — same-origin in production (nginx proxies /api/v1/ to this backend).
+# For local dev, the frontend origin is allowed via env; default is restrictive.
+allowed_origins = [
+    "http://localhost",
+    "http://localhost:80",
+    "http://localhost:3000",
+    "http://127.0.0.1",
+    "http://127.0.0.1:3000",
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # In production, restrict this
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-Session-Token"],
 )
 
 
 # Include routers
 app.include_router(biker_assistant.router)
 app.include_router(health.router)
+app.include_router(proxy.router)
 
 
 @app.get("/")

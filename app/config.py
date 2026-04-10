@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     # OpenWeatherMap API
     openweather_api_key: str = os.getenv("OPENWEATHER_API_KEY", "")
     openweather_base_url: str = "https://api.openweathermap.org/data/2.5"
+
+    # Mappls REST API (kept server-side — never exposed to the browser)
+    mappls_rest_key: str = os.getenv("MAPPLS_REST_KEY", "")
+
+    # Session token signing secret (generate with: python -c "import secrets; print(secrets.token_hex(32))")
+    session_secret: str = os.getenv("SESSION_SECRET", "")
     
     # Redis Configuration
     redis_host: str = os.getenv("REDIS_HOST", "localhost")

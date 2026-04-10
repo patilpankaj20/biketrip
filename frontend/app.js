@@ -1,6 +1,35 @@
 // API Configuration — relative path so it works both locally and in Docker
 const API_BASE = '/api/v1';
 
+// ── Session token ──────────────────────────────────────────────────────────────
+// Fetched once on page load from the backend. Included in every proxied API call
+// so the Mappls key, OSRM endpoint, and Overpass endpoint are never called
+// directly from the browser (keys stay server-side).
+let SESSION_TOKEN = null;
+
+async function initSession() {
+    try {
+        const res = await fetch(`${API_BASE}/session/token`);
+        if (res.ok) {
+            const data = await res.json();
+            SESSION_TOKEN = data.token;
+        } else {
+            console.warn('Session token request failed:', res.status);
+        }
+    } catch (e) {
+        console.warn('Session init failed (backend may be offline):', e);
+    }
+}
+
+// Guard for navigation links — requires an active session (trip must be planned first)
+function openNavLink(url) {
+    if (!SESSION_TOKEN) {
+        alert('Please plan a trip first before opening navigation.');
+        return;
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+}
+
 // ============= DATA =============
 
 const POPULAR_DESTINATIONS = [
@@ -422,13 +451,13 @@ function getFuelOfferings(tags = {}) {
     return offerings.length ? offerings.join(', ') : 'Fuel available';
 }
 
-const MAPPLS_REST_KEY = 'ztwdryctyrjczhwapqfysqzcxmyqzpmzebja';
-
 async function fetchMapplsFuelStationsNear(lat, lon, radiusM = 12000) {
-    // Mappls Nearby Search API — radius is dynamic based on route length
-    const url = `https://apis.mappls.com/advancedmaps/v1/${MAPPLS_REST_KEY}/nearby_search/?keywords=petrolpump&refLocation=${lat},${lon}&radius=${radiusM}&richData=true&sortBy=dist&page=1&region=IND`;
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`Mappls ${response.status}`);
+    // Proxied through backend — Mappls API key is never exposed to the browser
+    const url = `${API_BASE}/fuel-near?lat=${lat}&lon=${lon}&radius=${radiusM}`;
+    const response = await fetch(url, {
+        headers: SESSION_TOKEN ? { 'X-Session-Token': SESSION_TOKEN } : {}
+    });
+    if (!response.ok) throw new Error(`fuel-near proxy ${response.status}`);
     const data = await response.json();
     return (data.suggestedLocations || []);
 }
@@ -519,10 +548,13 @@ async function getDynamicPetrolStationsAlongRoute(osrmRoute, fallbackStations) {
         );
         const overpassQuery = `[out:json][timeout:25];(${queryParts.join('')});out center tags;`;
 
-        const response = await fetch('https://overpass-api.de/api/interpreter', {
+        const response = await fetch(`${API_BASE}/overpass`, {
             method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-            body: overpassQuery
+            headers: {
+                'Content-Type': 'application/json',
+                ...(SESSION_TOKEN ? { 'X-Session-Token': SESSION_TOKEN } : {})
+            },
+            body: JSON.stringify({ query: overpassQuery })
         });
 
         if (!response.ok) return fallbackStations;
@@ -657,10 +689,13 @@ async function getFoodStationsAlongRoute(osrmRoute) {
     );
     const overpassQuery = `[out:json][timeout:20];(${queryParts.join('')});out center tags;`;
 
-    const response = await fetch('https://overpass-api.de/api/interpreter', {
+    const response = await fetch(`${API_BASE}/overpass`, {
         method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-        body: overpassQuery
+        headers: {
+            'Content-Type': 'application/json',
+            ...(SESSION_TOKEN ? { 'X-Session-Token': SESSION_TOKEN } : {})
+        },
+        body: JSON.stringify({ query: overpassQuery })
     });
     if (!response.ok) return [];
 
@@ -1170,8 +1205,15 @@ function calcDistance(from, to) {
 
 async function getOSRMRoute(fromLon, fromLat, toLon, toLat) {
     try {
-        const url = `https://router.project-osrm.org/route/v1/driving/${fromLon},${fromLat};${toLon},${toLat}?overview=full&geometries=geojson&steps=false`;
-        const res = await fetch(url);
+        // Proxied — validates India-bounds server-side and limits call rate
+        const res = await fetch(`${API_BASE}/osrm-route`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(SESSION_TOKEN ? { 'X-Session-Token': SESSION_TOKEN } : {})
+            },
+            body: JSON.stringify({ from_lon: fromLon, from_lat: fromLat, to_lon: toLon, to_lat: toLat })
+        });
         if (!res.ok) return null;
         const data = await res.json();
         if (data.code === 'Ok' && data.routes && data.routes.length) {
@@ -1686,57 +1728,57 @@ async function planTrip() {
         html += '<p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mt-3 mb-1">Open Route In</p>';
         html += '<div class="flex flex-wrap gap-2">';
 
-        html += `<a href="${googleMapsUrl}" target="_blank" rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 shadow-sm">
+        html += `<button onclick="openNavLink('${googleMapsUrl}')"
+            class="inline-flex items-center gap-1 px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 shadow-sm cursor-pointer">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="#EA4335"/><circle cx="12" cy="9" r="2.5" fill="white"/></svg>
-            Google Maps</a>`;
+            Google Maps</button>`;
 
         if (intermediateCities && intermediateCities.length > 0) {
-            html += `<a href="${waypointGoogleUrl}" target="_blank" rel="noopener noreferrer"
-                class="inline-flex items-center gap-1 px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 shadow-sm">
+            html += `<button onclick="openNavLink('${waypointGoogleUrl}')"
+                class="inline-flex items-center gap-1 px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 shadow-sm cursor-pointer">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="#EA4335"/><circle cx="12" cy="9" r="2.5" fill="white"/></svg>
-                With Stops</a>`;
+                With Stops</button>`;
         }
 
-        html += `<a href="${mapplsUrl}" target="_blank" rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 px-3 py-2 bg-orange-500 rounded-lg text-sm font-medium text-white hover:bg-orange-600 shadow-sm">
+        html += `<button onclick="openNavLink('${mapplsUrl}')"
+            class="inline-flex items-center gap-1 px-3 py-2 bg-orange-500 rounded-lg text-sm font-medium text-white hover:bg-orange-600 shadow-sm cursor-pointer">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5" fill="orange"/></svg>
-            Mappls (India)</a>`;
+            Mappls (India)</button>`;
 
         html += '</div>';
 
         // --- Row 2: Fuel Stations Along Route ---
         html += '<p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mt-4 mb-1">&#9981;&#65039; Fuel Stations Along Route</p>';
         html += '<div class="flex flex-wrap gap-2">';
-        html += `<a href="${gmFuelQ1}" target="_blank" rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 px-3 py-2 bg-green-50 border border-green-300 rounded-lg text-sm font-medium text-green-800 hover:bg-green-100 shadow-sm">
-            ⛽ Near Start (25%)</a>`;
-        html += `<a href="${gmFuelMid}" target="_blank" rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 px-3 py-2 bg-green-50 border border-green-300 rounded-lg text-sm font-medium text-green-800 hover:bg-green-100 shadow-sm">
-            ⛽ Mid-Route</a>`;
-        html += `<a href="${gmFuelQ3}" target="_blank" rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 px-3 py-2 bg-green-50 border border-green-300 rounded-lg text-sm font-medium text-green-800 hover:bg-green-100 shadow-sm">
-            ⛽ Near End (75%)</a>`;
-        html += `<a href="${mapplsFuel}" target="_blank" rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 px-3 py-2 bg-orange-50 border border-orange-300 rounded-lg text-sm font-medium text-orange-800 hover:bg-orange-100 shadow-sm">
-            ⛽ Mappls Pumps</a>`;
+        html += `<button onclick="openNavLink('${gmFuelQ1}')"
+            class="inline-flex items-center gap-1 px-3 py-2 bg-green-50 border border-green-300 rounded-lg text-sm font-medium text-green-800 hover:bg-green-100 shadow-sm cursor-pointer">
+            ⛽ Near Start (25%)</button>`;
+        html += `<button onclick="openNavLink('${gmFuelMid}')"
+            class="inline-flex items-center gap-1 px-3 py-2 bg-green-50 border border-green-300 rounded-lg text-sm font-medium text-green-800 hover:bg-green-100 shadow-sm cursor-pointer">
+            ⛽ Mid-Route</button>`;
+        html += `<button onclick="openNavLink('${gmFuelQ3}')"
+            class="inline-flex items-center gap-1 px-3 py-2 bg-green-50 border border-green-300 rounded-lg text-sm font-medium text-green-800 hover:bg-green-100 shadow-sm cursor-pointer">
+            ⛽ Near End (75%)</button>`;
+        html += `<button onclick="openNavLink('${mapplsFuel}')"
+            class="inline-flex items-center gap-1 px-3 py-2 bg-orange-50 border border-orange-300 rounded-lg text-sm font-medium text-orange-800 hover:bg-orange-100 shadow-sm cursor-pointer">
+            ⛽ Mappls Pumps</button>`;
         html += '</div>';
 
         // --- Row 3: Food & Rest Stops ---
         html += '<p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mt-4 mb-1">&#127374; Food & Rest Stops</p>';
         html += '<div class="flex flex-wrap gap-2">';
-        html += `<a href="${gmFoodFrom}" target="_blank" rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 px-3 py-2 bg-red-50 border border-red-300 rounded-lg text-sm font-medium text-red-800 hover:bg-red-100 shadow-sm">
-            🍽️ Near ${fromVal}</a>`;
-        html += `<a href="${gmFoodMid}" target="_blank" rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 px-3 py-2 bg-red-50 border border-red-300 rounded-lg text-sm font-medium text-red-800 hover:bg-red-100 shadow-sm">
-            🍽️ Mid-Route Dhabas</a>`;
-        html += `<a href="${gmFoodTo}" target="_blank" rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 px-3 py-2 bg-red-50 border border-red-300 rounded-lg text-sm font-medium text-red-800 hover:bg-red-100 shadow-sm">
-            🍽️ Near ${toVal}</a>`;
-        html += `<a href="${mapplsFood}" target="_blank" rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 px-3 py-2 bg-orange-50 border border-orange-300 rounded-lg text-sm font-medium text-orange-800 hover:bg-orange-100 shadow-sm">
-            🍽️ Mappls Food</a>`;
+        html += `<button onclick="openNavLink('${gmFoodFrom}')"
+            class="inline-flex items-center gap-1 px-3 py-2 bg-red-50 border border-red-300 rounded-lg text-sm font-medium text-red-800 hover:bg-red-100 shadow-sm cursor-pointer">
+            🍽️ Near ${fromVal}</button>`;
+        html += `<button onclick="openNavLink('${gmFoodMid}')"
+            class="inline-flex items-center gap-1 px-3 py-2 bg-red-50 border border-red-300 rounded-lg text-sm font-medium text-red-800 hover:bg-red-100 shadow-sm cursor-pointer">
+            🍽️ Mid-Route Dhabas</button>`;
+        html += `<button onclick="openNavLink('${gmFoodTo}')"
+            class="inline-flex items-center gap-1 px-3 py-2 bg-red-50 border border-red-300 rounded-lg text-sm font-medium text-red-800 hover:bg-red-100 shadow-sm cursor-pointer">
+            🍽️ Near ${toVal}</button>`;
+        html += `<button onclick="openNavLink('${mapplsFood}')"
+            class="inline-flex items-center gap-1 px-3 py-2 bg-orange-50 border border-orange-300 rounded-lg text-sm font-medium text-orange-800 hover:bg-orange-100 shadow-sm cursor-pointer">
+            🍽️ Mappls Food</button>`;
         html += '</div>';
 
         if (curatedMatch) {
@@ -1812,12 +1854,12 @@ async function planTrip() {
                 const gmUrl     = `https://www.google.com/maps/search/?api=1&query=${station.lat},${station.lon}`;
                 const mapplsUrl = `https://maps.mappls.com/?search=petrolpump&center=${station.lat},${station.lon}&zoom=16`;
                 navLinks = `<div class="flex gap-1 mt-2 flex-wrap">
-                    <a href="${gmUrl}" target="_blank" rel="noopener noreferrer"
-                       class="inline-flex items-center gap-1 px-2 py-1 bg-white border border-gray-300 rounded text-xs text-gray-700 hover:bg-gray-50 shadow-sm">
-                       🗺️ Google Maps</a>
-                    <a href="${mapplsUrl}" target="_blank" rel="noopener noreferrer"
-                       class="inline-flex items-center gap-1 px-2 py-1 bg-orange-500 rounded text-xs text-white hover:bg-orange-600 shadow-sm">
-                       📍 Mappls</a>
+                    <button onclick="openNavLink('${gmUrl}')"
+                       class="inline-flex items-center gap-1 px-2 py-1 bg-white border border-gray-300 rounded text-xs text-gray-700 hover:bg-gray-50 shadow-sm cursor-pointer">
+                       🗺️ Google Maps</button>
+                    <button onclick="openNavLink('${mapplsUrl}')"
+                       class="inline-flex items-center gap-1 px-2 py-1 bg-orange-500 rounded text-xs text-white hover:bg-orange-600 shadow-sm cursor-pointer">
+                       📍 Mappls</button>
                 </div>`;
             }
 
@@ -1909,6 +1951,7 @@ async function planTrip() {
 
 // Auto-calculate distance when cities change
 document.addEventListener('DOMContentLoaded', function () {
+    initSession(); // Fetch HMAC session token from backend (keeps API keys server-side)
     loadPlanner(); // Load the cities list for autocomplete
     
     ['from-city', 'to-city'].forEach(id => {

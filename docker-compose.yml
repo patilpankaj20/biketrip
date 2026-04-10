@@ -32,6 +32,8 @@ services:
       - "8000"
     environment:
       - OPENWEATHER_API_KEY=${OPENWEATHER_API_KEY:-}
+      - MAPPLS_REST_KEY=${MAPPLS_REST_KEY:-}
+      - SESSION_SECRET=${SESSION_SECRET:-}
       - DEBUG=False
       - LOG_LEVEL=INFO
     restart: unless-stopped
