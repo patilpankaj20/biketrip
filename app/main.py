@@ -58,9 +58,11 @@ app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)
 
-# CORS — same-origin in production (nginx proxies /api/v1/ to this backend).
-# For local dev, the frontend origin is allowed via env; default is restrictive.
-allowed_origins = [
+# CORS — same-origin in production (nginx/Vercel proxies /api/v1/ to this backend).
+# Extra origins can be added via ALLOWED_ORIGINS env var (comma-separated).
+import os as _os
+_extra = [o.strip() for o in _os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+allowed_origins = _extra + [
     "http://localhost",
     "http://localhost:80",
     "http://localhost:3000",

@@ -58,7 +58,8 @@ data/
 *.sqlite
 
 # Frontend images (downloaded via Pexels API — run pexels2.py to restore)
-frontend/images/
+# Uncomment below to exclude images from git (saves ~36MB):
+# frontend/images/
 
 # OS
 Thumbs.db
